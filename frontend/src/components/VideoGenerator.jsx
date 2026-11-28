@@ -4,6 +4,7 @@ import { FiX, FiVideo, FiImage, FiUpload, FiDownload, FiLoader } from "react-ico
 
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const DURATION_OPTIONS = [5, 10, 15, 20, 30];
 
 // Ubah detail error apa pun (string / array / object) jadi string.
 // FastAPI mengirim `detail` berupa array of object saat error 422,
@@ -86,6 +87,7 @@ class ErrorBoundary extends Component {
 function VideoGeneratorInner({ show, onClose }) {
   const [mode, setMode] = useState("text");
   const [prompt, setPrompt] = useState("");
+  const [duration, setDuration] = useState(10);
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const [loading, setLoading] = useState(false);
@@ -144,6 +146,7 @@ function VideoGeneratorInner({ show, onClose }) {
     const formData = new FormData();
     formData.append("mode", mode);
     formData.append("prompt", prompt.trim());
+    formData.append("duration", String(duration));
     if (image && mode === "image") formData.append("image", image);
 
     setLoading(true);
@@ -151,8 +154,9 @@ function VideoGeneratorInner({ show, onClose }) {
       // Pakai fetch supaya FormData selalu terkirim sebagai multipart
       // (di axios, body bisa terkirim kosong sehingga backend balas
       // "Field required" untuk mode & prompt).
+      // Timeout 30 menit karena video panjang dibuat per klip.
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 600000);
+      const timer = setTimeout(() => controller.abort(), 1800000);
       let res;
       try {
         res = await fetch(`${axios.defaults.baseURL}/video/generate`, {
@@ -208,6 +212,9 @@ function VideoGeneratorInner({ show, onClose }) {
         .aiv-label{display:block;font-size:13px;color:#c1d7e3;margin:13px 0 7px}
         .aiv-prompt{width:100%;min-height:105px;resize:vertical;border:1px solid #294b60;border-radius:13px;background:#091b29;color:#f3fbff;padding:12px;outline:none}
         .aiv-prompt:focus{border-color:#21bde9;box-shadow:0 0 0 3px rgba(0,194,255,.1)}
+        .aiv-durations{display:flex;flex-wrap:wrap;gap:8px}
+        .aiv-dur{border:1px solid #294b60;background:#10283a;color:#a9c4d4;padding:8px 14px;border-radius:10px;font-weight:600;font-size:13px}
+        .aiv-dur.active{border-color:#20bce9;background:rgba(0,194,255,.13);color:#62d6ff}
         .aiv-upload{width:100%;min-height:90px;border:1px dashed #39718e;border-radius:13px;background:rgba(0,194,255,.05);color:#b9d8e8;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px}
         .aiv-preview{display:block;max-width:100%;max-height:190px;margin:10px auto 0;border-radius:12px}
         .aiv-error{margin-top:12px;padding:10px 12px;border:1px solid rgba(255,112,112,.35);border-radius:10px;background:rgba(160,35,35,.15);color:#ffb7b7;font-size:13px;overflow-wrap:anywhere}
@@ -234,6 +241,21 @@ function VideoGeneratorInner({ show, onClose }) {
           <label className="aiv-label" htmlFor="aiv-prompt">Deskripsi video</label>
           <textarea id="aiv-prompt" className="aiv-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={1200} placeholder="Contoh: Animasi 3D koki sedang memasak di dapur modern, kamera bergerak perlahan..." />
 
+          <span className="aiv-label">Durasi video (maks. 30 detik, dengan suara)</span>
+          <div className="aiv-durations">
+            {DURATION_OPTIONS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`aiv-dur ${duration === d ? "active" : ""}`}
+                onClick={() => setDuration(d)}
+                disabled={loading}
+              >
+                {d} detik
+              </button>
+            ))}
+          </div>
+
           {mode === "image" && (
             <>
               <span className="aiv-label">Gambar awal</span>
@@ -256,7 +278,7 @@ function VideoGeneratorInner({ show, onClose }) {
             <a className="aiv-download" href={videoUrl} download="aiind-video.mp4"><FiDownload /> Download Video</a>
           </>
         )}
-        <p className="aiv-note">Pembuatan video memerlukan waktu dan kuota layanan AI. Jangan unggah gambar pribadi atau sensitif.</p>
+        <p className="aiv-note">Pembuatan video memerlukan waktu (semakin panjang semakin lama) dan kuota layanan AI. Jangan unggah gambar pribadi atau sensitif.</p>
       </div>
     </div>
   );
