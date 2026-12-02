@@ -1,10 +1,12 @@
 import os
 import random
+import secrets
 import smtplib
 import ssl
 from datetime import datetime, timedelta
 from email.mime.text import MIMEText
 
+import requests
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -26,6 +28,9 @@ EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS", "")
 EMAIL_APP_PASSWORD = os.getenv("EMAIL_APP_PASSWORD", "")
 
 KODE_RESET_MENIT_BERLAKU = 10
+
+# Client ID Google (nilainya sama dengan VITE_GOOGLE_CLIENT_ID di frontend)
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
 
 
 # ==================================================
@@ -147,22 +152,76 @@ def login():
 
 # ==================================================
 # GOOGLE LOGIN
+# Menerima access_token dari frontend, lalu diverifikasi
+# langsung ke Google supaya email dijamin asli.
 # ==================================================
 
 @auth.route("/google-login", methods=["POST"])
 def google_login():
 
     data = request.get_json() or {}
+    token = data.get("access_token", "")
 
-    nama = data.get("nama", "").strip()
-    email = data.get("email", "").strip().lower()
-    foto = data.get("foto", "")
-
-    if not nama or not email:
+    if not token:
         return jsonify({
             "success": False,
-            "message": "Data Google tidak lengkap."
+            "message": "Token Google tidak ditemukan."
         }), 400
+
+    if not GOOGLE_CLIENT_ID:
+        return jsonify({
+            "success": False,
+            "message": "GOOGLE_CLIENT_ID belum diatur di server."
+        }), 500
+
+    # Pastikan token memang dibuat untuk app ini
+    try:
+        cek = requests.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"access_token": token},
+            timeout=10
+        )
+
+        if cek.status_code != 200:
+            raise ValueError("token ditolak")
+
+        info = cek.json()
+
+        if GOOGLE_CLIENT_ID not in (
+            info.get("aud"), info.get("azp")
+        ):
+            raise ValueError("client id tidak cocok")
+
+        # Ambil data profil langsung dari Google
+        prof = requests.get(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=10
+        )
+
+        if prof.status_code != 200:
+            raise ValueError("gagal ambil profil")
+
+        g = prof.json()
+
+    except Exception as e:
+        print("[AI.Ind] Verifikasi Google gagal:", repr(e))
+
+        return jsonify({
+            "success": False,
+            "message": "Token Google tidak valid."
+        }), 401
+
+    email = (g.get("email") or "").strip().lower()
+
+    if not email or not g.get("email_verified"):
+        return jsonify({
+            "success": False,
+            "message": "Email Google tidak terverifikasi."
+        }), 401
+
+    nama = (g.get("name") or email.split("@")[0]).strip()
+    foto = g.get("picture", "")
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -176,8 +235,9 @@ def google_login():
 
     if not user:
 
+        # Password acak, tidak bisa dipakai login biasa
         password_hash = generate_password_hash(
-            "google_login"
+            secrets.token_urlsafe(32)
         )
 
         cursor.execute(
@@ -196,14 +256,20 @@ def google_login():
 
         conn.commit()
 
-        cursor.execute(
-            "SELECT * FROM users WHERE email=?",
-            (email,)
-        )
-
-        user = cursor.fetchone()
-
     else:
+        # Akun Google lama yang masih memakai password
+        # "google_login" diganti dengan password acak
+        if check_password_hash(user["password"], "google_login"):
+            cursor.execute(
+                "UPDATE users SET password=? WHERE id=?",
+                (
+                    generate_password_hash(
+                        secrets.token_urlsafe(32)
+                    ),
+                    user["id"]
+                )
+            )
+
         # Update nama/foto jika berubah di Google
         cursor.execute(
             """
@@ -220,12 +286,12 @@ def google_login():
 
         conn.commit()
 
-        cursor.execute(
-            "SELECT * FROM users WHERE id=?",
-            (user["id"],)
-        )
+    cursor.execute(
+        "SELECT * FROM users WHERE email=?",
+        (email,)
+    )
 
-        user = cursor.fetchone()
+    user = cursor.fetchone()
 
     conn.close()
 
