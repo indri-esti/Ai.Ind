@@ -1,4 +1,16 @@
-function Header() {
+import { useState } from "react";
+
+function Header({
+  user = { name: "", email: "user@email.com" },
+  menuOpen = false,
+  onMenuClick = () => {},
+  onProfileClick = () => {},
+}) {
+  const email = user?.email || "user@email.com";
+  const name = user?.name || email.split("@")[0];
+  const initial = (name || email).trim().charAt(0).toUpperCase() || "U";
+  const [imgErr, setImgErr] = useState(false);
+
   return (
     <>
       <style>
@@ -37,8 +49,8 @@ function Header() {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
-            padding: calc(18px + env(safe-area-inset-top, 0px)) 36px 18px;
+            gap: 14px;
+            padding: calc(18px + env(safe-area-inset-top, 0px)) 28px 18px;
             border-bottom: 1px solid rgba(0, 194, 255, 0.18);
             background:
               radial-gradient(
@@ -56,7 +68,6 @@ function Header() {
             box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
           }
 
-          /* cahaya lembut di kiri, diam (tidak bergerak) */
           .hd-glow {
             position: absolute;
             top: -90px;
@@ -68,7 +79,6 @@ function Header() {
             pointer-events: none;
           }
 
-          /* garis bawah tipis, dengan satu kilau yang lewat pelan */
           .hd-line {
             position: absolute;
             left: 0;
@@ -101,14 +111,102 @@ function Header() {
             animation: hdLineSweep 4.2s cubic-bezier(0.45, 0, 0.25, 1) 0.6s infinite;
           }
 
+          /* ---------- KIRI: tombol menu + judul ---------- */
           .hd-left {
             position: relative;
             z-index: 2;
             min-width: 0;
             display: flex;
+            align-items: center;
+            gap: 14px;
+            animation: hdIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+
+          .hd-brand {
+            min-width: 0;
+            display: flex;
             flex-direction: column;
             align-items: flex-start;
-            animation: hdIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+
+          /* tombol menu modern (ikon morph, bukan hamburger) */
+          .hd-menu {
+            position: relative;
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            cursor: pointer;
+            color: #cdeefb;
+            background: linear-gradient(
+              180deg,
+              rgba(0, 194, 255, 0.16),
+              rgba(0, 194, 255, 0.05)
+            );
+            border: 1px solid rgba(0, 194, 255, 0.3);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.08),
+              0 0 16px rgba(0, 194, 255, 0.12);
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+          }
+
+          .hd-menu:hover {
+            border-color: rgba(0, 194, 255, 0.55);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.1),
+              0 0 22px rgba(0, 194, 255, 0.25);
+          }
+
+          .hd-menu:active { transform: scale(0.92); }
+
+          .hd-menu:focus-visible {
+            outline: 2px solid #55d9ff;
+            outline-offset: 2px;
+          }
+
+          .hd-menu-icon {
+            position: relative;
+            width: 18px;
+            height: 14px;
+          }
+
+          .hd-menu-icon i {
+            position: absolute;
+            left: 0;
+            height: 2px;
+            border-radius: 2px;
+            background: currentColor;
+            transition:
+              transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.2s ease;
+          }
+
+          .hd-menu-icon i:nth-child(1) { top: 0; width: 18px; }
+          .hd-menu-icon i:nth-child(2) { top: 6px; width: 12px; }
+          .hd-menu-icon i:nth-child(3) { top: 12px; width: 18px; }
+
+          .hd-menu:hover .hd-menu-icon i:nth-child(2) { width: 18px; }
+
+          .hd-menu.is-open .hd-menu-icon i:nth-child(1) {
+            top: 6px;
+            width: 18px;
+            transform: rotate(45deg);
+          }
+          .hd-menu.is-open .hd-menu-icon i:nth-child(2) {
+            opacity: 0;
+            width: 0;
+          }
+          .hd-menu.is-open .hd-menu-icon i:nth-child(3) {
+            top: 6px;
+            width: 18px;
+            transform: rotate(-45deg);
           }
 
           .hd-title {
@@ -162,9 +260,19 @@ function Header() {
             max-width: 100%;
           }
 
-          .hd-status {
+          /* ---------- KANAN: status + profil ---------- */
+          .hd-right {
             position: relative;
             z-index: 2;
+            flex-shrink: 0;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: hdInSide 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+          }
+
+          .hd-status {
             flex-shrink: 0;
             display: inline-flex;
             align-items: center;
@@ -187,7 +295,6 @@ function Header() {
             -webkit-backdrop-filter: blur(8px);
             backdrop-filter: blur(8px);
             user-select: none;
-            animation: hdInSide 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
           }
 
           .hd-status-dot {
@@ -199,36 +306,160 @@ function Header() {
             animation: hdStatusPulse 1.6s ease-out infinite;
           }
 
-          /* ---------- HP ----------
-             padding kiri 78px dipertahankan supaya tidak
-             menimpa tombol buka/tutup sidebar */
+          .hd-profile {
+            min-width: 0;
+            max-width: 240px;
+            height: 44px;
+            padding: 4px 14px 4px 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: inherit;
+            text-align: left;
+            color: #e6f3fa;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(0, 194, 255, 0.22);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+          }
+
+          .hd-profile:hover {
+            border-color: rgba(0, 194, 255, 0.5);
+            background: rgba(0, 194, 255, 0.08);
+          }
+
+          .hd-profile:active { transform: scale(0.96); }
+
+          .hd-profile:focus-visible {
+            outline: 2px solid #55d9ff;
+            outline-offset: 2px;
+          }
+
+          .hd-avatar {
+            position: relative;
+            flex-shrink: 0;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: #04202e;
+            background: linear-gradient(135deg, #00c2ff, #7ae6ff);
+            box-shadow: 0 0 14px rgba(0, 194, 255, 0.35);
+            overflow: visible;
+          }
+
+          .hd-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+          }
+
+          .hd-avatar-on {
+            position: absolute;
+            right: -1px;
+            bottom: -1px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #2ee6a0;
+            border: 2px solid #0a1a28;
+          }
+
+          .hd-info {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+          }
+
+          .hd-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: #f1f7fb;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .hd-email {
+            font-size: 11.5px;
+            font-weight: 400;
+            color: #8fa7b8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          /* ---------- HP ---------- */
           @media (max-width: 767px) {
             .hd-root {
               min-height: 70px;
-              padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px 78px;
+              gap: 10px;
+              padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 14px 14px;
+            }
+
+            .hd-left { gap: 10px; }
+
+            .hd-menu {
+              width: 40px;
+              height: 40px;
+              border-radius: 13px;
             }
 
             .hd-title { font-size: 25px; }
 
             .hd-sub { font-size: 12.5px; }
 
-            .hd-status {
-              height: 30px;
-              padding: 0 11px;
-              font-size: 11.5px;
+            .hd-status { display: none; }
+
+            .hd-profile {
+              max-width: none;
+              height: auto;
+              padding: 0;
+              gap: 0;
+              background: transparent;
+              border: none;
+              box-shadow: none;
+              -webkit-backdrop-filter: none;
+              backdrop-filter: none;
+            }
+
+            .hd-info { display: none; }
+
+            .hd-avatar {
+              width: 38px;
+              height: 38px;
+              border: 2px solid rgba(0, 194, 255, 0.35);
+              box-sizing: border-box;
             }
           }
 
-          @media (max-width: 400px) {
-            .hd-status span:last-child { display: none; }
-            .hd-status { padding: 0 10px; }
+          @media (max-width: 380px) {
+            .hd-sub { display: none; }
+          }
+
+          @media (max-width: 1024px) and (min-width: 768px) {
+            .hd-email { display: none; }
+            .hd-profile { max-width: 160px; }
           }
 
           @media (prefers-reduced-motion: reduce) {
             .hd-left,
-            .hd-status,
+            .hd-right,
             .hd-status-dot { animation: none; }
             .hd-line::after { animation: none; opacity: 0; }
+            .hd-menu-icon i { transition: none; }
           }
         `}
       </style>
@@ -237,18 +468,63 @@ function Header() {
         <div className="hd-glow" />
 
         <div className="hd-left">
-          <h2 className="hd-title">
-            <span className="hd-ai">AI</span>
-            <span className="hd-dot" />
-            <span className="hd-ind">Ind</span>
-          </h2>
+          <button
+            type="button"
+            className={`hd-menu${menuOpen ? " is-open" : ""}`}
+            onClick={onMenuClick}
+            aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+            aria-expanded={menuOpen}
+          >
+            <span className="hd-menu-icon" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </button>
 
-          <p className="hd-sub">Asisten AI buatan Indonesia</p>
+          <div className="hd-brand">
+            <h2 className="hd-title">
+              <span className="hd-ai">AI</span>
+              <span className="hd-dot" />
+              <span className="hd-ind">Ind</span>
+            </h2>
+
+            <p className="hd-sub">Asisten AI buatan Indonesia</p>
+          </div>
         </div>
 
-        <div className="hd-status">
-          <span className="hd-status-dot" />
-          <span>Siap membantu</span>
+        <div className="hd-right">
+          <div className="hd-status">
+            <span className="hd-status-dot" />
+            <span>Siap membantu</span>
+          </div>
+
+          <button
+            type="button"
+            className="hd-profile"
+            onClick={onProfileClick}
+            aria-label={`Akun ${email}`}
+            title={email}
+          >
+            <span className="hd-avatar">
+              {user?.photo && !imgErr ? (
+                <img
+                  src={user.photo}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgErr(true)}
+                />
+              ) : (
+                initial
+              )}
+              <span className="hd-avatar-on" />
+            </span>
+
+            <span className="hd-info">
+              <span className="hd-name">{name}</span>
+              <span className="hd-email">{email}</span>
+            </span>
+          </button>
         </div>
 
         <div className="hd-line" />
