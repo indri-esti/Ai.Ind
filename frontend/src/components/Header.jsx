@@ -1,13 +1,27 @@
 import { useState, useEffect } from "react";
 
+// Baca user dari localStorage (sama seperti Sidebar)
+function readStoredUser() {
+  try {
+    const data = localStorage.getItem("user");
+    if (!data) return null;
+    const parsed = JSON.parse(data);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Ambil URL foto (field "foto" dipakai Sidebar)
 function pickPhoto(u) {
   if (!u) return "";
   const meta = u.user_metadata || u.userMetadata || {};
   const raw =
+    u.foto ||
+    u.picture ||
     u.photo ||
     u.photoURL ||
     u.photoUrl ||
-    u.picture ||
     u.avatar ||
     u.avatar_url ||
     u.avatarUrl ||
@@ -17,13 +31,21 @@ function pickPhoto(u) {
     meta.picture ||
     (u.providerData && u.providerData[0] && u.providerData[0].photoURL) ||
     "";
-  if (!raw || typeof raw !== "string") return "";
-  // foto Google: minta ukuran lebih tajam
-  if (raw.includes("googleusercontent.com")) {
-    if (/=s\d+(-c)?$/.test(raw)) return raw.replace(/=s\d+(-c)?$/, "=s128-c");
-    if (!raw.includes("=")) return raw + "=s128-c";
-  }
-  return raw;
+  return typeof raw === "string" && /^https?:\/\//i.test(raw) ? raw : "";
+}
+
+function pickName(u) {
+  if (!u) return "";
+  const meta = u.user_metadata || u.userMetadata || {};
+  return (
+    u.nama ||
+    u.displayName ||
+    u.full_name ||
+    u.name ||
+    meta.full_name ||
+    meta.name ||
+    ""
+  );
 }
 
 function Header({
@@ -32,16 +54,31 @@ function Header({
   onMenuClick = () => {},
   onProfileClick = () => {},
 }) {
-  const meta = (user && (user.user_metadata || user.userMetadata)) || {};
-  const email = (user && user.email) || "user@email.com";
-  const name =
-    (user && (user.displayName || user.full_name || user.name)) ||
-    meta.full_name ||
-    meta.name ||
-    email.split("@")[0];
-  const initial = (name || email).trim().charAt(0).toUpperCase() || "U";
-  const photo = pickPhoto(user);
+  const [stored, setStored] = useState(readStoredUser);
   const [imgErr, setImgErr] = useState(false);
+
+  useEffect(() => {
+    const load = () => setStored(readStoredUser());
+    load();
+    window.addEventListener("storage", load);
+    window.addEventListener("aiind-user-updated", load);
+    return () => {
+      window.removeEventListener("storage", load);
+      window.removeEventListener("aiind-user-updated", load);
+    };
+  }, []);
+
+  const hasUser = Boolean(user || stored);
+  const email = (user && user.email) || (stored && stored.email) || "";
+  const name =
+    pickName(user) ||
+    pickName(stored) ||
+    (email ? email.split("@")[0] : "") ||
+    "Pengguna";
+  const initialRaw = String(name || email || "P").trim().charAt(0).toUpperCase();
+  const initial = !initialRaw || /[<>&"']/.test(initialRaw) ? "P" : initialRaw;
+  const photo = pickPhoto(user) || pickPhoto(stored);
+  const label = email || name;
 
   useEffect(() => {
     setImgErr(false);
@@ -391,7 +428,17 @@ function Header({
             box-shadow: 0 0 14px rgba(0, 194, 255, 0.35);
           }
 
-          .hd-avatar img {
+          .hd-avatar-img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .hd-avatar-img img {
             width: 100%;
             height: 100%;
             border-radius: 50%;
@@ -541,26 +588,43 @@ function Header({
             type="button"
             className="hd-profile"
             onClick={onProfileClick}
-            aria-label={`Akun ${email}`}
-            title={email}
+            aria-label={hasUser ? `Akun ${label}` : "Masuk"}
+            title={hasUser ? label : "Masuk"}
           >
             <span className="hd-avatar">
-              {photo && !imgErr ? (
-                <img
-                  src={photo}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  onError={() => setImgErr(true)}
-                />
-              ) : (
-                initial
-              )}
-              <span className="hd-avatar-on" />
+              <span className="hd-avatar-img">
+                {!hasUser ? (
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                ) : photo && !imgErr ? (
+                  <img
+                    src={photo}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgErr(true)}
+                  />
+                ) : (
+                  initial
+                )}
+              </span>
+              {hasUser && <span className="hd-avatar-on" />}
             </span>
 
             <span className="hd-info">
-              <span className="hd-name">{name}</span>
-              <span className="hd-email">{email}</span>
+              <span className="hd-name">{hasUser ? name : "Belum masuk"}</span>
+              {hasUser && email && <span className="hd-email">{email}</span>}
             </span>
           </button>
         </div>
