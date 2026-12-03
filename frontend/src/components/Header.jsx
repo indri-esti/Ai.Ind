@@ -1,15 +1,51 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+function pickPhoto(u) {
+  if (!u) return "";
+  const meta = u.user_metadata || u.userMetadata || {};
+  const raw =
+    u.photo ||
+    u.photoURL ||
+    u.photoUrl ||
+    u.picture ||
+    u.avatar ||
+    u.avatar_url ||
+    u.avatarUrl ||
+    u.image ||
+    u.imageUrl ||
+    meta.avatar_url ||
+    meta.picture ||
+    (u.providerData && u.providerData[0] && u.providerData[0].photoURL) ||
+    "";
+  if (!raw || typeof raw !== "string") return "";
+  // foto Google: minta ukuran lebih tajam
+  if (raw.includes("googleusercontent.com")) {
+    if (/=s\d+(-c)?$/.test(raw)) return raw.replace(/=s\d+(-c)?$/, "=s128-c");
+    if (!raw.includes("=")) return raw + "=s128-c";
+  }
+  return raw;
+}
 
 function Header({
-  user = { name: "", email: "user@email.com" },
+  user = null,
   menuOpen = false,
   onMenuClick = () => {},
   onProfileClick = () => {},
 }) {
-  const email = user?.email || "user@email.com";
-  const name = user?.name || email.split("@")[0];
+  const meta = (user && (user.user_metadata || user.userMetadata)) || {};
+  const email = (user && user.email) || "user@email.com";
+  const name =
+    (user && (user.displayName || user.full_name || user.name)) ||
+    meta.full_name ||
+    meta.name ||
+    email.split("@")[0];
   const initial = (name || email).trim().charAt(0).toUpperCase() || "U";
+  const photo = pickPhoto(user);
   const [imgErr, setImgErr] = useState(false);
+
+  useEffect(() => {
+    setImgErr(false);
+  }, [photo]);
 
   return (
     <>
@@ -115,26 +151,29 @@ function Header({
           .hd-left {
             position: relative;
             z-index: 2;
+            flex: 1 1 auto;
             min-width: 0;
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 18px;
             animation: hdIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
           }
 
           .hd-brand {
             min-width: 0;
+            flex: 1 1 auto;
             display: flex;
             flex-direction: column;
             align-items: flex-start;
           }
 
-          /* tombol menu modern (ikon morph, bukan hamburger) */
           .hd-menu {
             position: relative;
-            flex-shrink: 0;
-            width: 42px;
-            height: 42px;
+            flex: 0 0 auto;
+            box-sizing: border-box;
+            width: 44px;
+            height: 44px;
+            margin: 0;
             padding: 0;
             display: inline-flex;
             align-items: center;
@@ -169,43 +208,39 @@ function Header({
             outline-offset: 2px;
           }
 
+          /* ikon 2 garis (panjang + pendek) -> X saat terbuka */
           .hd-menu-icon {
             position: relative;
-            width: 18px;
-            height: 14px;
+            display: block;
+            width: 20px;
+            height: 12px;
           }
 
           .hd-menu-icon i {
             position: absolute;
-            left: 0;
+            right: 0;
             height: 2px;
             border-radius: 2px;
             background: currentColor;
             transition:
               transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
               width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-              top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 0.2s ease;
+              top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
           }
 
-          .hd-menu-icon i:nth-child(1) { top: 0; width: 18px; }
-          .hd-menu-icon i:nth-child(2) { top: 6px; width: 12px; }
-          .hd-menu-icon i:nth-child(3) { top: 12px; width: 18px; }
+          .hd-menu-icon i:nth-child(1) { top: 0; width: 20px; }
+          .hd-menu-icon i:nth-child(2) { top: 10px; width: 12px; }
 
-          .hd-menu:hover .hd-menu-icon i:nth-child(2) { width: 18px; }
+          .hd-menu:hover .hd-menu-icon i:nth-child(2) { width: 20px; }
 
           .hd-menu.is-open .hd-menu-icon i:nth-child(1) {
-            top: 6px;
-            width: 18px;
+            top: 5px;
+            width: 20px;
             transform: rotate(45deg);
           }
           .hd-menu.is-open .hd-menu-icon i:nth-child(2) {
-            opacity: 0;
-            width: 0;
-          }
-          .hd-menu.is-open .hd-menu-icon i:nth-child(3) {
-            top: 6px;
-            width: 18px;
+            top: 5px;
+            width: 20px;
             transform: rotate(-45deg);
           }
 
@@ -354,7 +389,6 @@ function Header({
             color: #04202e;
             background: linear-gradient(135deg, #00c2ff, #7ae6ff);
             box-shadow: 0 0 14px rgba(0, 194, 255, 0.35);
-            overflow: visible;
           }
 
           .hd-avatar img {
@@ -405,21 +439,21 @@ function Header({
           @media (max-width: 767px) {
             .hd-root {
               min-height: 70px;
-              gap: 10px;
-              padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 14px 14px;
+              gap: 12px;
+              padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px 16px;
             }
 
-            .hd-left { gap: 10px; }
+            .hd-left { gap: 14px; }
 
             .hd-menu {
-              width: 40px;
-              height: 40px;
+              width: 42px;
+              height: 42px;
               border-radius: 13px;
             }
 
             .hd-title { font-size: 25px; }
 
-            .hd-sub { font-size: 12.5px; }
+            .hd-sub { font-size: 12px; margin-top: 4px; }
 
             .hd-status { display: none; }
 
@@ -438,14 +472,19 @@ function Header({
             .hd-info { display: none; }
 
             .hd-avatar {
-              width: 38px;
-              height: 38px;
+              width: 40px;
+              height: 40px;
               border: 2px solid rgba(0, 194, 255, 0.35);
               box-sizing: border-box;
             }
+
+            .hd-avatar-on {
+              right: -3px;
+              bottom: -3px;
+            }
           }
 
-          @media (max-width: 380px) {
+          @media (max-width: 340px) {
             .hd-sub { display: none; }
           }
 
@@ -478,7 +517,6 @@ function Header({
             <span className="hd-menu-icon" aria-hidden="true">
               <i />
               <i />
-              <i />
             </span>
           </button>
 
@@ -507,9 +545,9 @@ function Header({
             title={email}
           >
             <span className="hd-avatar">
-              {user?.photo && !imgErr ? (
+              {photo && !imgErr ? (
                 <img
-                  src={user.photo}
+                  src={photo}
                   alt=""
                   referrerPolicy="no-referrer"
                   onError={() => setImgErr(true)}
