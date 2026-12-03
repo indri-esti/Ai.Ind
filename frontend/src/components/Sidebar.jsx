@@ -22,6 +22,63 @@ import {
   FiSearch,
 } from "react-icons/fi";
 
+const getPhotoUrl = (u) => {
+  const p = u?.foto || u?.picture || u?.photo || "";
+
+  return typeof p === "string" && /^https?:\/\//i.test(p)
+    ? p
+    : "";
+};
+
+const getInitial = (u) => {
+  const c = String(u?.nama || u?.name || u?.email || "P")
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+
+  return !c || /[<>&"']/.test(c) ? "P" : c;
+};
+
+// Avatar: pakai foto akun (mis. dari Google) kalau ada.
+// Kalau tidak ada / gagal dimuat, otomatis jadi huruf awal nama.
+function Avatar({ user, size = 40 }) {
+  const [gagal, setGagal] = useState(false);
+
+  const foto = getPhotoUrl(user);
+  const inisial = getInitial(user);
+
+  useEffect(() => {
+    setGagal(false);
+  }, [foto]);
+
+  return (
+    <div
+      className="ai-avatar-wrap"
+      style={{ width: size, height: size, minWidth: size }}
+    >
+      <div
+        className="ai-avatar"
+        style={{ fontSize: Math.round(size * 0.4) }}
+      >
+        {!user ? (
+          <FiUser size={Math.round(size * 0.5)} strokeWidth={1.8} />
+        ) : foto && !gagal ? (
+          <img
+            src={foto}
+            alt=""
+            referrerPolicy="no-referrer"
+            onError={() => setGagal(true)}
+          />
+        ) : (
+          inisial
+        )}
+      </div>
+
+      {user && <span className="ai-avatar-dot" />}
+    </div>
+  );
+}
+
 function Sidebar({
   setMessages,
   history = [],
@@ -635,6 +692,10 @@ function Sidebar({
       user.email ||
       "Email belum tersedia";
 
+    const foto = getPhotoUrl(user);
+    const inisial = getInitial(user);
+    const fotoSafe = foto.replace(/"/g, "&quot;");
+
     Swal.fire({
       title: "",
       width: 390,
@@ -663,6 +724,8 @@ function Sidebar({
           ">
 
             <div style="
+              position:relative;
+              overflow:hidden;
               width:76px;
               height:76px;
               border-radius:50%;
@@ -689,9 +752,12 @@ function Sidebar({
 
               margin-bottom:12px;
             ">
-              ${String(nama)
-                .charAt(0)
-                .toUpperCase()}
+              ${inisial}
+              ${
+                foto
+                  ? `<img src="${fotoSafe}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />`
+                  : ""
+              }
             </div>
 
             <div style="
@@ -3057,6 +3123,292 @@ function Sidebar({
         .ai-history-clear {
           color: #FF8A8A;
         }
+
+        /* ==================================================
+           MODERN MINIMAL (tenang, animasi halus)
+        ================================================== */
+
+        @keyframes aiSbFade {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes aiSubIn {
+          from { opacity: 0; transform: translateY(-6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes aiDotPulse {
+          0% { box-shadow: 0 0 0 0 rgba(52,211,153,.45); }
+          70% { box-shadow: 0 0 0 6px rgba(52,211,153,0); }
+          100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); }
+        }
+
+        .ai-sidebar {
+          background: linear-gradient(180deg, #0A1824 0%, #08131C 100%);
+          border-right: 1px solid rgba(255,255,255,.06);
+        }
+
+        .ai-sidebar-top,
+        .ai-sidebar-bottom {
+          animation: aiSbFade .45s ease both;
+        }
+
+        .ai-brand-logo {
+          border: 1px solid rgba(255,255,255,.08);
+          box-shadow: none;
+          transition: transform .25s ease;
+        }
+
+        .ai-brand:hover .ai-brand-logo {
+          transform: rotate(-4deg) scale(1.04);
+        }
+
+        .ai-brand-sub {
+          color: #7C95A6;
+        }
+
+        /* Tombol percakapan baru */
+        .ai-new-chat {
+          border: 1px solid rgba(0,194,255,.22);
+          border-radius: 14px;
+          background: rgba(0,194,255,.1);
+          box-shadow: none;
+          color: #E4F8FF;
+        }
+
+        .ai-new-chat:hover {
+          background: rgba(0,194,255,.16);
+          border-color: rgba(0,194,255,.4);
+          box-shadow: 0 6px 18px rgba(0,194,255,.1);
+        }
+
+        .ai-new-chat-icon {
+          background: #00C2FF;
+          box-shadow: none;
+          transition: transform .3s ease;
+        }
+
+        .ai-new-chat:hover .ai-new-chat-icon {
+          transform: rotate(90deg);
+        }
+
+        /* Riwayat */
+        .ai-history-count {
+          background: rgba(255,255,255,.06);
+          color: #8AA3B4;
+        }
+
+        .ai-history-item {
+          position: relative;
+          background: transparent;
+          border-radius: 12px;
+          animation: aiSbFade .35s ease both;
+          transition:
+            background .2s ease,
+            border-color .2s ease,
+            transform .2s ease;
+        }
+
+        .ai-history-item::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 50%;
+          width: 3px;
+          height: 18px;
+          border-radius: 0 3px 3px 0;
+          background: #00C2FF;
+          transform: translateY(-50%) scaleY(0);
+          transition: transform .2s ease;
+        }
+
+        .ai-history-item:hover {
+          background: rgba(255,255,255,.04);
+          border-color: transparent;
+          transform: translateX(2px);
+        }
+
+        .ai-history-item:hover::before {
+          transform: translateY(-50%) scaleY(1);
+        }
+
+        .ai-history-item:nth-child(2) { animation-delay: .03s; }
+        .ai-history-item:nth-child(3) { animation-delay: .06s; }
+        .ai-history-item:nth-child(4) { animation-delay: .09s; }
+        .ai-history-item:nth-child(5) { animation-delay: .12s; }
+        .ai-history-item:nth-child(n+6) { animation-delay: .15s; }
+
+        .ai-history-icon {
+          background: rgba(255,255,255,.05);
+          color: #7FDCFF;
+          transition: background .2s ease, color .2s ease;
+        }
+
+        .ai-history-item:hover .ai-history-icon {
+          background: rgba(0,194,255,.14);
+          color: #00C2FF;
+        }
+
+        .ai-history-name {
+          font-weight: 500;
+        }
+
+        .ai-history-meta {
+          color: #668093;
+        }
+
+        /* Pencarian */
+        .ai-search-input {
+          border: 1px solid rgba(255,255,255,.08);
+          background: rgba(255,255,255,.035);
+          transition:
+            border-color .2s ease,
+            background .2s ease,
+            box-shadow .2s ease;
+        }
+
+        .ai-search-input:focus {
+          border-color: rgba(0,194,255,.45);
+          background: rgba(0,194,255,.05);
+          box-shadow: 0 0 0 3px rgba(0,194,255,.08);
+        }
+
+        /* Bawah */
+        .ai-sidebar-bottom {
+          border-top: 1px solid rgba(255,255,255,.06);
+          background: rgba(0,0,0,.12);
+        }
+
+        .ai-user-card {
+          border: 1px solid rgba(255,255,255,.07);
+          border-radius: 14px;
+          background: rgba(255,255,255,.035);
+        }
+
+        .ai-user-card:hover {
+          border-color: rgba(0,194,255,.28);
+          background: rgba(0,194,255,.06);
+          transform: none;
+        }
+
+        .ai-user-card:active {
+          transform: scale(.985);
+        }
+
+        /* Avatar (foto akun / huruf awal) */
+        .ai-avatar-wrap {
+          position: relative;
+          flex-shrink: 0;
+        }
+
+        .ai-avatar {
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: linear-gradient(
+            135deg,
+            rgba(0,194,255,.24),
+            rgba(0,194,255,.06)
+          );
+          border: 1px solid rgba(0,194,255,.28);
+          color: #00C2FF;
+          font-weight: 800;
+          transition: transform .25s ease;
+        }
+
+        .ai-user-card:hover .ai-avatar {
+          transform: scale(1.05);
+        }
+
+        .ai-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+
+        .ai-avatar-dot {
+          position: absolute;
+          right: -1px;
+          bottom: -1px;
+          width: 11px;
+          height: 11px;
+          border-radius: 50%;
+          background: #34D399;
+          border: 2px solid #0A1824;
+          animation: aiDotPulse 2.4s ease-out infinite;
+        }
+
+        .ai-user-name {
+          font-weight: 600;
+        }
+
+        .ai-profile-hint {
+          color: #668093;
+        }
+
+        /* Menu */
+        .ai-menu {
+          transition:
+            background .2s ease,
+            color .2s ease,
+            padding-left .2s ease;
+        }
+
+        .ai-menu:hover {
+          background: rgba(255,255,255,.05);
+          color: #DFF7FF;
+          padding-left: 11px;
+        }
+
+        .ai-submenu {
+          animation: aiSubIn .22s ease both;
+        }
+
+        .ai-submenu-item {
+          transition:
+            background .2s ease,
+            color .2s ease,
+            padding-left .2s ease;
+        }
+
+        .ai-submenu-item:hover {
+          background: rgba(255,255,255,.05);
+          padding-left: 11px;
+        }
+
+        .ai-open-btn {
+          border: 1px solid rgba(255,255,255,.1);
+          box-shadow: 0 6px 16px rgba(0,0,0,.25);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .ai-sidebar-top,
+          .ai-sidebar-bottom,
+          .ai-history-item,
+          .ai-submenu,
+          .ai-avatar-dot {
+            animation: none;
+          }
+
+          .ai-history-item:hover,
+          .ai-menu:hover,
+          .ai-submenu-item:hover {
+            transform: none;
+            padding-left: 8px;
+          }
+
+          .ai-brand:hover .ai-brand-logo,
+          .ai-new-chat:hover .ai-new-chat-icon,
+          .ai-user-card:hover .ai-avatar {
+            transform: none;
+          }
+        }
       `}</style>
 
       {/* ==================================================
@@ -3428,11 +3780,7 @@ function Sidebar({
             }}
           >
 
-            <FiUser
-              size={28}
-              strokeWidth={1.8}
-              className="ai-user-icon"
-            />
+            <Avatar user={user} size={40} />
 
             <div className="ai-user-info">
 
