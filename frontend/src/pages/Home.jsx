@@ -31,6 +31,10 @@ import VideoGenerator from "../components/VideoGenerator";
 // Kalau tombol + sudah stabil, bisa ubah ke true.
 const AKTIFKAN_ADMOB = false;
 
+// Kunci penyimpanan chat yang sedang dibuka (supaya tidak
+// balik ke layar kosong saat aplikasi dibuka ulang)
+const KUNCI_CHAT_AKTIF = "aiind_chat_aktif";
+
 function Home() {
   // ==========================================
   // BERSIHKAN RESPONSE AI
@@ -557,6 +561,91 @@ function Home() {
   }, [messages, currentChatId]);
 
   // ==========================================
+  // SIMPAN CHAT YANG SEDANG DIBUKA
+  // ==========================================
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    const historyId = activeHistoryIdRef.current;
+
+    if (!historyId) return;
+
+    try {
+      localStorage.setItem(
+        KUNCI_CHAT_AKTIF,
+        JSON.stringify({
+          historyId: String(historyId),
+          chatId:
+            currentChatId !== null &&
+            currentChatId !== undefined
+              ? Number(currentChatId)
+              : null,
+        })
+      );
+    } catch (error) {
+      // abaikan
+    }
+  }, [messages, currentChatId]);
+
+  // ==========================================
+  // PULIHKAN CHAT TERAKHIR SAAT APLIKASI DIBUKA
+  // (misal setelah Android mematikan app di background)
+  // ==========================================
+  useEffect(() => {
+    try {
+      const tersimpan = JSON.parse(
+        localStorage.getItem(KUNCI_CHAT_AKTIF) ||
+          "null"
+      );
+
+      if (!tersimpan?.historyId) return;
+
+      const savedUser =
+        localStorage.getItem("user");
+
+      if (!savedUser) return;
+
+      const userKey = getUserKey(
+        JSON.parse(savedUser)
+      );
+
+      if (!userKey) return;
+
+      const riwayat = cleanHistory(
+        JSON.parse(
+          localStorage.getItem(userKey) || "[]"
+        )
+      );
+
+      const chat = riwayat.find(
+        (c) =>
+          String(c.id) ===
+          String(tersimpan.historyId)
+      );
+
+      if (!chat || chat.messages.length === 0) {
+        return;
+      }
+
+      activeHistoryIdRef.current = chat.id;
+
+      setCurrentChatId(
+        chat.chatId !== null &&
+          chat.chatId !== undefined
+          ? Number(chat.chatId)
+          : null
+      );
+
+      setMessages(chat.messages);
+    } catch (error) {
+      console.error(
+        "Gagal memulihkan chat terakhir:",
+        error
+      );
+    }
+  }, []);
+
+  // ==========================================
   // TERIMA CHAT DARI SIDEBAR
   // ==========================================
   useEffect(() => {
@@ -836,6 +925,12 @@ function Home() {
     activeHistoryIdRef.current = null;
     hapusGambar();
     setMessage("");
+
+    try {
+      localStorage.removeItem(KUNCI_CHAT_AKTIF);
+    } catch (error) {
+      // abaikan
+    }
   };
 
   // ==========================================
@@ -2139,6 +2234,189 @@ function Home() {
           .home-chat-container {
             padding-left: 5px;
             padding-right: 5px;
+          }
+        }
+
+        /*
+         * ==========================================
+         * TAMPILAN MODERN + ANIMASI
+         * (tambahan saja, gaya di atas tidak diubah)
+         * ==========================================
+         */
+        @keyframes homeFadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes homeRiseIn {
+          from { opacity: 0; transform: translateY(18px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes homeDropIn {
+          from { opacity: 0; transform: translateY(-14px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes homePopIn {
+          from { opacity: 0; transform: scale(.9); }
+          to { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes homeFloat {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-7px); }
+        }
+
+        @keyframes homeGlowPulse {
+          0%, 100% { opacity: .55; transform: scale(1); }
+          50% { opacity: 1; transform: scale(1.12); }
+        }
+
+        @keyframes homeAurora {
+          0% { transform: translate3d(-4%, 0, 0) scale(1); }
+          50% { transform: translate3d(4%, 3%, 0) scale(1.08); }
+          100% { transform: translate3d(-4%, 0, 0) scale(1); }
+        }
+
+        @keyframes homeShine {
+          0% { background-position: 0% 50%; }
+          100% { background-position: 200% 50%; }
+        }
+
+        .home-page {
+          position: relative;
+          animation: homeFadeIn .5s ease both;
+        }
+
+        /* cahaya lembut bergerak di belakang konten */
+        .home-page::before {
+          content: "";
+          position: absolute;
+          inset: -10% -10% auto -10%;
+          height: 60%;
+          z-index: 0;
+          pointer-events: none;
+          background:
+            radial-gradient(
+              40% 60% at 25% 30%,
+              rgba(0,194,255,.12),
+              transparent 70%
+            ),
+            radial-gradient(
+              35% 55% at 75% 20%,
+              rgba(124,92,255,.10),
+              transparent 70%
+            );
+          filter: blur(20px);
+          animation: homeAurora 14s ease-in-out infinite;
+        }
+
+        .home-header {
+          animation: homeDropIn .5s cubic-bezier(.22,1,.36,1) both;
+        }
+
+        .home-welcome-content {
+          animation: homeRiseIn .7s cubic-bezier(.22,1,.36,1) .1s both;
+        }
+
+        .home-logo-wrapper {
+          animation: homeFloat 5s ease-in-out infinite;
+        }
+
+        .home-logo-glow {
+          animation: homeGlowPulse 3.2s ease-in-out infinite;
+        }
+
+        .home-title span {
+          background: linear-gradient(
+            90deg,
+            #00C2FF,
+            #7FE3FF,
+            #7C5CFF,
+            #00C2FF
+          );
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          animation: homeShine 4s linear infinite;
+        }
+
+        .home-subtitle {
+          animation: homeRiseIn .7s cubic-bezier(.22,1,.36,1) .25s both;
+        }
+
+        .home-description {
+          animation: homeRiseIn .7s cubic-bezier(.22,1,.36,1) .35s both;
+        }
+
+        .home-suggestion-button {
+          animation: homeRiseIn .6s cubic-bezier(.22,1,.36,1) both;
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        .home-suggestion-button:nth-child(1) { animation-delay: .45s; }
+        .home-suggestion-button:nth-child(2) { animation-delay: .52s; }
+        .home-suggestion-button:nth-child(3) { animation-delay: .59s; }
+        .home-suggestion-button:nth-child(4) { animation-delay: .66s; }
+        .home-suggestion-button:nth-child(5) { animation-delay: .73s; }
+        .home-suggestion-button:nth-child(6) { animation-delay: .80s; }
+
+        .home-suggestion-button:hover {
+          transform: translateY(-3px);
+        }
+
+        .home-suggestion-button:active {
+          transform: scale(.96);
+        }
+
+        /* pesan baru muncul dengan halus */
+        .home-messages > * {
+          animation: homeRiseIn .4s cubic-bezier(.22,1,.36,1) both;
+        }
+
+        .home-input-area {
+          animation: homeRiseIn .6s cubic-bezier(.22,1,.36,1) .2s both;
+        }
+
+        .home-image-preview {
+          animation: homePopIn .3s cubic-bezier(.34,1.56,.64,1) both;
+        }
+
+        .home-image-remove {
+          transition: transform .25s cubic-bezier(.34,1.56,.64,1);
+        }
+
+        .home-image-remove:hover {
+          transform: rotate(90deg) scale(1.1);
+        }
+
+        .home-image-remove:active {
+          transform: scale(.9);
+        }
+
+        .home-disclaimer {
+          animation: homeFadeIn .8s ease .6s both;
+        }
+
+        /* hormati pengaturan "kurangi animasi" di HP */
+        @media (prefers-reduced-motion: reduce) {
+          .home-page,
+          .home-page::before,
+          .home-header,
+          .home-welcome-content,
+          .home-logo-wrapper,
+          .home-logo-glow,
+          .home-title span,
+          .home-subtitle,
+          .home-description,
+          .home-suggestion-button,
+          .home-messages > *,
+          .home-input-area,
+          .home-image-preview,
+          .home-disclaimer {
+            animation: none !important;
           }
         }
       `}</style>

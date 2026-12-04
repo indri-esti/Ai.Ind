@@ -21,6 +21,9 @@ const TIPE_GAMBAR_DIIZINKAN = [
   "image/gif",
 ];
 
+// Kunci penyimpanan draft pesan yang belum dikirim
+const KUNCI_DRAFT = "aiind_draft_pesan";
+
 // Web Speech API (Chrome Android mendukung lewat webkitSpeechRecognition)
 const SpeechRecognitionAPI =
   typeof window !== "undefined"
@@ -174,6 +177,39 @@ function ChatInput({
     el.style.overflowY =
       el.scrollHeight > tinggiMaks ? "auto" : "hidden";
   }, [message]);
+
+  // =========================================================
+  // SIMPAN DRAFT
+  // Teks yang belum dikirim disimpan otomatis, lalu dimuat lagi
+  // saat app dibuka ulang. Draft dihapus otomatis saat pesan
+  // dikirim (message jadi kosong).
+  // =========================================================
+  const [draftDimuat, setDraftDimuat] = useState(false);
+
+  useEffect(() => {
+    try {
+      const draft = localStorage.getItem(KUNCI_DRAFT);
+      if (draft && !message) setMessage(draft);
+    } catch (err) {
+      // abaikan
+    }
+    setDraftDimuat(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!draftDimuat) return;
+
+    try {
+      if (message) {
+        localStorage.setItem(KUNCI_DRAFT, message);
+      } else {
+        localStorage.removeItem(KUNCI_DRAFT);
+      }
+    } catch (err) {
+      // abaikan
+    }
+  }, [message, draftDimuat]);
 
   const handleKirim = () => {
     if (loading) return;
