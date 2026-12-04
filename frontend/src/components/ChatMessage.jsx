@@ -1782,6 +1782,101 @@ function ChatMessage({ msg }) {
 
           .cm-spin { animation: cmSpin 0.9s linear infinite; }
 
+          /* =====================================================
+             ANIMASI TAMBAHAN (gaya di atas tidak diubah)
+             ===================================================== */
+          @keyframes cmInRight {
+            from { opacity: 0; transform: translateX(22px) scale(0.96); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+          }
+
+          @keyframes cmInLeft {
+            from { opacity: 0; transform: translateX(-22px) scale(0.96); }
+            to { opacity: 1; transform: translateX(0) scale(1); }
+          }
+
+          @keyframes cmFadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+
+          @keyframes cmDotPulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.35); }
+          }
+
+          @keyframes cmAccent {
+            0% { opacity: 0.55; }
+            50% { opacity: 1; }
+            100% { opacity: 0.55; }
+          }
+
+          /* pesan masuk dari sisi pengirimnya masing-masing */
+          .cm-row.user {
+            transform-origin: right bottom;
+            animation: cmInRight 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+
+          .cm-row.ai {
+            transform-origin: left bottom;
+            animation: cmInLeft 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+
+          .cm-label-dot {
+            animation: cmDotPulse 2.4s ease-in-out infinite;
+          }
+
+          .cm-bubble.ai::before {
+            animation: cmAccent 3.2s ease-in-out infinite;
+          }
+
+          /* bubble sedikit "hidup" saat disentuh / disorot */
+          .cm-bubble {
+            transition:
+              box-shadow 0.25s ease,
+              border-color 0.25s ease,
+              filter 0.25s ease;
+          }
+
+          @media (hover: hover) {
+            .cm-bubble.ai:hover {
+              border-color: rgba(0, 194, 255, 0.32);
+              box-shadow:
+                0 10px 30px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(0, 194, 255, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            }
+
+            .cm-bubble.user:hover {
+              filter: brightness(1.06);
+              box-shadow: 0 10px 26px rgba(0, 194, 255, 0.34);
+            }
+          }
+
+          /* tombol aksi muncul sesaat setelah pesan */
+          .cm-actions {
+            animation: cmFadeUp 0.4s ease 0.18s both;
+          }
+
+          .cm-image-wrap {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+
+          .cm-image-wrap:active {
+            transform: scale(0.98);
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .cm-row, .cm-copy.done svg, .cm-code-copy.done svg {
+              animation-duration: 0.01ms !important;
+            }
+
+            .cm-label-dot,
+            .cm-bubble.ai::before,
+            .cm-actions {
+              animation: none !important;
+            }
+          }
           @media (prefers-reduced-motion: reduce) {
             .cm-row, .cm-copy.done svg, .cm-code-copy.done svg {
               animation-duration: 0.01ms !important;
