@@ -1,6 +1,6 @@
 import { Row, Col } from "react-bootstrap";
 
-import { FiX, FiImage } from "react-icons/fi";
+import { FiX, FiImage, FiArrowDown } from "react-icons/fi";
 
 import { useState, useEffect, useRef } from "react";
 
@@ -96,6 +96,8 @@ function Home() {
   const historyLoadedRef = useRef(false);
   const historySaveTimeoutRef = useRef(null);
   const chatEndRef = useRef(null);
+  const messagesRef = useRef(null);
+  const [tampilTombolBawah, setTampilTombolBawah] = useState(false);
   const historyRef = useRef([]);
   const resumeJalanRef = useRef(false);
 
@@ -892,6 +894,40 @@ function Home() {
       behavior: "smooth",
       block: "end",
     });
+  }, [messages, loading]);
+
+  // ==========================================
+  // TOMBOL PANAH SCROLL KE BAWAH
+  // Muncul kalau posisi chat tidak di paling bawah.
+  // Sekali tekan, chat meluncur otomatis ke pesan terakhir.
+  // ==========================================
+  const cekPosisiScroll = () => {
+    const el = messagesRef.current;
+
+    if (!el) return;
+
+    const jarak =
+      el.scrollHeight - el.scrollTop - el.clientHeight;
+
+    setTampilTombolBawah(jarak > 160);
+  };
+
+  const scrollKeBawah = () => {
+    const el = messagesRef.current;
+
+    if (!el) return;
+
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: "smooth",
+    });
+  };
+
+  useEffect(() => {
+    // tunggu auto scroll selesai dulu baru cek posisi
+    const timer = setTimeout(cekPosisiScroll, 450);
+
+    return () => clearTimeout(timer);
   }, [messages, loading]);
 
   // ==========================================
@@ -2401,6 +2437,62 @@ function Home() {
         }
 
         /* hormati pengaturan "kurangi animasi" di HP */
+        /* ---------- Tombol panah scroll ke bawah ---------- */
+        .home-scroll-down {
+          position: absolute;
+          left: 50%;
+          bottom: 14px;
+          z-index: 5;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          border-radius: 50%;
+          border: 1px solid rgba(0, 194, 255, 0.45);
+          background: linear-gradient(
+            160deg,
+            rgba(24, 48, 74, 0.95),
+            rgba(14, 30, 49, 0.95)
+          );
+          color: #00C2FF;
+          cursor: pointer;
+          box-shadow:
+            0 8px 24px rgba(0, 0, 0, 0.4),
+            0 0 0 4px rgba(0, 194, 255, 0.08);
+          -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
+
+          opacity: 0;
+          pointer-events: none;
+          transform: translate(-50%, 14px) scale(0.8);
+          transition:
+            opacity .25s ease,
+            transform .35s cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        .home-scroll-down.show {
+          opacity: 1;
+          pointer-events: auto;
+          transform: translate(-50%, 0) scale(1);
+        }
+
+        .home-scroll-down.show svg {
+          animation: homeArrowBounce 1.6s ease-in-out infinite;
+        }
+
+        .home-scroll-down:active {
+          transform: translate(-50%, 0) scale(.9);
+        }
+
+        @keyframes homeArrowBounce {
+          0%, 100% { transform: translateY(-2px); }
+          50% { transform: translateY(3px); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .home-page,
           .home-page::before,
@@ -2415,6 +2507,7 @@ function Home() {
           .home-messages > *,
           .home-input-area,
           .home-image-preview,
+          .home-scroll-down.show svg,
           .home-disclaimer {
             animation: none !important;
           }
@@ -2454,7 +2547,11 @@ function Home() {
                     padding: 0,
                   }}
                 >
-                  <div className="home-messages">
+                  <div
+                    className="home-messages"
+                    ref={messagesRef}
+                    onScroll={cekPosisiScroll}
+                  >
                     {messages.length === 0 &&
                       !loading && (
                         <Welcome
@@ -2478,6 +2575,18 @@ function Home() {
                 </Col>
               </Row>
             </div>
+
+            <button
+              type="button"
+              className={`home-scroll-down ${
+                tampilTombolBawah ? "show" : ""
+              }`}
+              onClick={scrollKeBawah}
+              aria-label="Gulir ke pesan terbawah"
+              tabIndex={tampilTombolBawah ? 0 : -1}
+            >
+              <FiArrowDown size={20} />
+            </button>
           </div>
 
           {/* INPUT */}
