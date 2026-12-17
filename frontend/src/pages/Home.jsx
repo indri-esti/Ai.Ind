@@ -2493,6 +2493,177 @@ function Home() {
           50% { transform: translateY(3px); }
         }
 
+        /*
+         * ==========================================
+         * RESPONSIF MODERN: HP, TABLET, DESKTOP
+         * (tambahan saja, gaya di atas tidak diubah)
+         * ==========================================
+         */
+
+        /* ---------- HP: scrollbar disembunyikan, aman dari notch ---------- */
+        @media (max-width: 767px) {
+          .home-messages {
+            scrollbar-width: none;
+            padding-left: max(2px, env(safe-area-inset-left, 0px));
+            padding-right: max(2px, env(safe-area-inset-right, 0px));
+          }
+
+          .home-messages::-webkit-scrollbar {
+            display: none;
+            width: 0;
+            height: 0;
+          }
+
+          .home-input-area {
+            padding-left: max(8px, env(safe-area-inset-left, 0px));
+            padding-right: max(8px, env(safe-area-inset-right, 0px));
+          }
+
+          .home-image-preview-inner {
+            width: min(190px, 62vw);
+            border-radius: 14px;
+          }
+        }
+
+        /* ---------- HP mode landscape (tinggi layar pendek) ---------- */
+        @media (max-height: 480px) and (orientation: landscape) {
+          .home-welcome {
+            padding: 8px 8px 12px;
+          }
+
+          .home-logo-wrapper,
+          .home-logo-box {
+            width: 56px;
+            height: 56px;
+          }
+
+          .home-logo-wrapper {
+            margin-bottom: 10px;
+          }
+
+          .home-input-area {
+            padding-top: 8px;
+          }
+
+          .home-disclaimer {
+            display: none;
+          }
+        }
+
+        /* ---------- Tablet & Desktop ---------- */
+        @media (min-width: 768px) {
+          /*
+           * Scrollbar menempel di tepi kanan layar (bukan di
+           * tengah), konten chat tetap rapi di kolom tengah.
+           */
+          .home-chat-container {
+            max-width: none;
+            padding: 0;
+          }
+
+          .home-messages {
+            padding: 20px max(24px, calc((100% - 860px) / 2)) 28px;
+            gap: 16px;
+          }
+
+          .home-messages::-webkit-scrollbar {
+            width: 8px;
+          }
+
+          .home-messages::-webkit-scrollbar-track {
+            background: transparent;
+          }
+
+          .home-messages::-webkit-scrollbar-thumb {
+            background: #1B3445;
+            border-radius: 999px;
+          }
+
+          .home-messages::-webkit-scrollbar-thumb:hover {
+            background: #27506b;
+          }
+
+          .home-welcome {
+            padding: 32px 16px 56px;
+          }
+
+          .home-welcome-content {
+            max-width: 680px;
+          }
+
+          .home-logo-wrapper,
+          .home-logo-box {
+            width: 108px;
+            height: 108px;
+          }
+
+          .home-logo-box {
+            border-radius: 30px;
+          }
+
+          .home-description {
+            max-width: 600px;
+            font-size: 15px;
+            line-height: 1.75;
+          }
+
+          .home-suggestions {
+            margin-top: 28px;
+            gap: 10px;
+          }
+
+          .home-suggestion-button {
+            padding: 11px 20px;
+            font-size: 13px;
+          }
+
+          .home-input-area {
+            padding-top: 16px;
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-bottom:
+              calc(
+                22px +
+                env(safe-area-inset-bottom, 0px) +
+                var(--admob-banner-height, 0px)
+              );
+          }
+
+          .home-input-container {
+            max-width: 860px;
+          }
+
+          .home-disclaimer {
+            margin-top: 10px;
+            font-size: 11px;
+          }
+
+          .home-image-preview-inner {
+            width: min(260px, 70vw);
+            max-height: 170px;
+          }
+
+          .home-image-preview-inner img {
+            max-height: 170px;
+          }
+
+          .home-image-label {
+            font-size: 11px;
+          }
+        }
+
+        /* ---------- Layar lebar ---------- */
+        @media (min-width: 1280px) {
+          .home-messages {
+            padding-left: max(32px, calc((100% - 920px) / 2));
+            padding-right: max(32px, calc((100% - 920px) / 2));
+          }
+
+          .home-input-container {
+            max-width: 920px;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .home-page,
           .home-page::before,
