@@ -1882,6 +1882,98 @@ function ChatMessage({ msg }) {
               animation-duration: 0.01ms !important;
             }
           }
+
+          /* =====================================================
+             BUBBLE & TOMBOL SALIN MODERN
+             (tambahan saja, gaya di atas tidak diubah)
+             ===================================================== */
+
+          /* lebar bubble: nyaman dibaca di HP maupun desktop */
+          .cm-col { max-width: 88%; }
+
+          @media (min-width: 768px) {
+            .cm-row.user .cm-col { max-width: 72%; }
+            .cm-row.ai .cm-col:not(.wide) { max-width: 85%; }
+          }
+
+          /* ---------- Bubble user ---------- */
+          .cm-bubble.user {
+            padding: 11px 16px;
+            border-radius: 20px 20px 5px 20px;
+            background:
+              linear-gradient(
+                145deg,
+                #3ddcff 0%,
+                #12bdf5 52%,
+                #0a9fe0 100%
+              );
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow:
+              0 10px 24px rgba(0, 168, 232, 0.26),
+              0 2px 6px rgba(0, 0, 0, 0.25),
+              inset 0 1px 0 rgba(255, 255, 255, 0.38);
+            line-height: 1.55;
+            letter-spacing: 0;
+          }
+
+          .cm-bubble.user.has-image {
+            padding: 6px;
+          }
+
+          /* ---------- Bubble AI ---------- */
+          .cm-bubble.ai {
+            border-radius: 5px 20px 20px 20px;
+            border: 1px solid rgba(0, 194, 255, 0.16);
+            background:
+              linear-gradient(
+                160deg,
+                rgba(26, 52, 80, 0.88),
+                rgba(13, 28, 46, 0.9)
+              );
+            box-shadow:
+              0 10px 28px rgba(0, 0, 0, 0.28),
+              inset 0 1px 0 rgba(255, 255, 255, 0.06);
+          }
+
+          /* ---------- Tombol Salin / Dengar ---------- */
+          .cm-actions {
+            gap: 6px;
+            margin-top: 8px;
+            padding: 0 2px;
+          }
+
+          .cm-copy {
+            height: 30px;
+            padding: 0 13px 0 11px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            background: rgba(255, 255, 255, 0.05);
+            color: #8fa9ba;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.1px;
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+          }
+
+          .cm-copy:hover {
+            background: rgba(0, 194, 255, 0.12);
+            border-color: rgba(0, 194, 255, 0.4);
+            color: #8fe4ff;
+          }
+
+          .cm-copy.done,
+          .cm-copy.active {
+            background: rgba(0, 194, 255, 0.16);
+            border-color: rgba(0, 194, 255, 0.5);
+            color: #2bd6ff;
+          }
+
+          @media (max-width: 380px) {
+            .cm-bubble { font-size: 14.5px; }
+            .cm-bubble.user { padding: 10px 14px; }
+          }
         `}
       </style>
 
