@@ -1433,6 +1433,10 @@ function Home() {
           content:
             jawabanAI ||
             "AI tidak memberikan jawaban.",
+
+          // Sumber jawaban untuk badge di ChatMessage
+          // ("kamus" | "koreksi" | "ai"), dikirim oleh backend
+          sumber: res.data?.sumber,
         },
         res.data?.chat_id
       );

@@ -839,6 +839,16 @@ function ChatMessage({ msg }) {
 
   const isUser = msg.role === "user";
 
+  // Badge sumber jawaban. Diisi lewat msg.sumber:
+  // "kamus" | "koreksi" | "ai". Kalau kosong, badge tidak tampil.
+  const infoSumber = !isUser
+    ? {
+        kamus: { ikon: "📚", teks: "Dari kamus AI.Ind" },
+        koreksi: { ikon: "✅", teks: "Hasil koreksi pengguna" },
+        ai: { ikon: "🤖", teks: "Hasil AI" },
+      }[msg.sumber] || null
+    : null;
+
   const hasImage =
     isUser && Boolean(msg.image) && !imageError;
 
@@ -1974,6 +1984,38 @@ function ChatMessage({ msg }) {
             .cm-bubble { font-size: 14.5px; }
             .cm-bubble.user { padding: 10px 14px; }
           }
+
+          /* =====================================================
+             BADGE SUMBER JAWABAN
+             (tambahan saja, gaya di atas tidak diubah)
+             ===================================================== */
+          .cm-sumber {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 8px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0;
+            white-space: nowrap;
+            color: #8fa9ba;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+          }
+
+          .cm-sumber.kamus {
+            color: #2bd6ff;
+            background: rgba(0, 194, 255, 0.12);
+            border-color: rgba(0, 194, 255, 0.4);
+          }
+
+          .cm-sumber.koreksi {
+            color: #5be3a4;
+            background: rgba(46, 213, 134, 0.12);
+            border-color: rgba(46, 213, 134, 0.4);
+          }
         `}
       </style>
 
@@ -1989,6 +2031,13 @@ function ChatMessage({ msg }) {
               <b>AI</b>
               <span className="cm-label-dot" />
               <span>Ind</span>
+
+              {infoSumber && (
+                <span className={`cm-sumber ${msg.sumber}`}>
+                  <span aria-hidden="true">{infoSumber.ikon}</span>
+                  {infoSumber.teks}
+                </span>
+              )}
             </div>
           )}
 

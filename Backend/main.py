@@ -207,6 +207,11 @@ def chat():
         "success": True,
         "reply": jawaban,
         "chat_id": chat_id,
+
+        # Sumber jawaban untuk badge di frontend:
+        # "kamus" | "koreksi" | "ai". Saat ini semua jawaban
+        # berasal dari AI (balas), jadi diisi "ai".
+        "sumber": "ai",
     })
 
 
