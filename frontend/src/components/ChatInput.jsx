@@ -77,6 +77,31 @@ function ChatInput({
   const [dragging, setDragging] = useState(false);
   const [menuPlusTerbuka, setMenuPlusTerbuka] = useState(false);
 
+  // Tutup menu + saat tap/klik di luar menu atau menekan Escape
+  const plusWrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuPlusTerbuka) return;
+
+    const tutupKalauDiLuar = (e) => {
+      if (plusWrapRef.current && !plusWrapRef.current.contains(e.target)) {
+        setMenuPlusTerbuka(false);
+      }
+    };
+
+    const tutupDenganEscape = (e) => {
+      if (e.key === "Escape") setMenuPlusTerbuka(false);
+    };
+
+    document.addEventListener("pointerdown", tutupKalauDiLuar);
+    document.addEventListener("keydown", tutupDenganEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", tutupKalauDiLuar);
+      document.removeEventListener("keydown", tutupDenganEscape);
+    };
+  }, [menuPlusTerbuka]);
+
   // =========================================================
   // VOICE NOTE (SUARA -> TEKS)
   // =========================================================
@@ -333,6 +358,11 @@ function ChatInput({
             100% { transform: scale(1); }
           }
 
+          @keyframes ciMenuIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+          }
+
           .ci-root *,
           .ci-root *::before,
           .ci-root *::after {
@@ -539,8 +569,10 @@ function ChatInput({
           }
 
           /* ---------- Menu tombol + ---------- */
+          /* position: static supaya menu menempel ke tepi kanan .ci-box
+             (bukan ke tombol +), jadi tidak terpotong di sisi kiri layar. */
           .ci-plus-wrap {
-            position: relative;
+            position: static;
             flex: 0 0 40px;
             width: 40px;
             height: 40px;
@@ -553,50 +585,73 @@ function ChatInput({
             position: absolute;
             right: 0;
             left: auto;
-            bottom: calc(100% + 12px);
+            bottom: calc(100% + 10px);
             z-index: 1000;
             box-sizing: border-box;
-            width: min(280px, calc(100vw - 24px));
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: min(292px, calc(100vw - 24px));
             max-width: calc(100vw - 24px);
-            padding: 7px;
-            border: 1px solid rgba(116, 180, 211, 0.22);
-            border-radius: 16px;
-            background: linear-gradient(180deg, #173449, #0d2231);
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
-            animation: ciDropIn 0.16s ease;
+            padding: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 22px;
+            background: linear-gradient(
+              180deg,
+              rgba(23, 52, 73, 0.96) 0%,
+              rgba(11, 28, 41, 0.97) 100%
+            );
+            -webkit-backdrop-filter: blur(18px);
+            backdrop-filter: blur(18px);
+            box-shadow:
+              0 18px 44px rgba(0, 0, 0, 0.5),
+              inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transform-origin: bottom right;
+            animation: ciMenuIn 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
           }
 
           .ci-plus-menu-item {
             display: flex;
             align-items: center;
-            gap: 11px;
+            gap: 12px;
             width: 100%;
-            padding: 11px 10px;
+            padding: 9px 10px;
             border: 0;
-            border-radius: 11px;
+            border-radius: 16px;
             background: transparent;
             color: #eaf8ff;
             text-align: left;
             cursor: pointer;
             -webkit-tap-highlight-color: transparent;
+            transition: background 0.15s ease, transform 0.12s ease;
           }
 
           .ci-plus-menu-item:hover,
           .ci-plus-menu-item:focus-visible {
             outline: none;
-            background: rgba(0, 194, 255, 0.12);
+            background: rgba(255, 255, 255, 0.06);
+          }
+
+          .ci-plus-menu-item:active {
+            transform: scale(0.98);
+            background: rgba(0, 194, 255, 0.14);
           }
 
           .ci-plus-menu-icon {
             display: inline-flex;
-            flex: 0 0 36px;
-            width: 36px;
-            height: 36px;
+            flex: 0 0 38px;
+            width: 38px;
+            height: 38px;
             align-items: center;
             justify-content: center;
-            border-radius: 10px;
-            background: rgba(0, 194, 255, 0.12);
-            color: #55d2ff;
+            border-radius: 12px;
+            background: linear-gradient(
+              135deg,
+              rgba(0, 194, 255, 0.22),
+              rgba(0, 143, 232, 0.12)
+            );
+            border: 1px solid rgba(0, 194, 255, 0.18);
+            color: #5fd6ff;
           }
 
           .ci-plus-menu-copy {
@@ -609,20 +664,20 @@ function ChatInput({
           }
 
           .ci-plus-menu-copy strong {
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 600;
+            line-height: 1.25;
           }
 
           .ci-plus-menu-copy small {
-            color: #9bb5c5;
-            font-size: 11px;
+            color: #8fa9ba;
+            font-size: 11.5px;
             line-height: 1.35;
           }
 
+          /* gaya modern: antar item dipisah jarak, bukan garis */
           .ci-plus-menu-divider {
-            height: 1px;
-            margin: 4px 5px;
-            background: rgba(255, 255, 255, 0.09);
+            display: none;
           }
 
           /* ---------- Textarea ---------- */
@@ -845,6 +900,7 @@ function ChatInput({
             .ci-mic-btn.listening { animation: none; }
             .ci-spinner { animation-duration: 1.6s; }
             .ci-drop { animation: none; }
+            .ci-plus-menu { animation: none; }
             .ci-plus-bg,
             .ci-plus-icon { transition: none; }
             .ci-plus.has-image::after { animation: none; }
@@ -911,7 +967,7 @@ function ChatInput({
                 Klik + hanya membuka menu; upload gambar tetap memakai
                 input file yang sama dan kamera memakai input capture.
             ================================================== */}
-            <div className="ci-plus-wrap">
+            <div className="ci-plus-wrap" ref={plusWrapRef}>
               <input
                 ref={setInputGambarRef}
                 id="home-image-input"
