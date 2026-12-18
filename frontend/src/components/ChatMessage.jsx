@@ -840,12 +840,12 @@ function ChatMessage({ msg }) {
   const isUser = msg.role === "user";
 
   // Badge sumber jawaban. Diisi lewat msg.sumber:
-  // "kamus" | "koreksi" | "ai". Kalau kosong, badge tidak tampil.
+  // "kamus" | "koreksi". Jawaban "ai" biasa tidak diberi badge
+  // (sudah ada label AI.Ind). Kalau kosong, badge tidak tampil.
   const infoSumber = !isUser
     ? {
         kamus: { ikon: "📚", teks: "Dari kamus AI.Ind" },
         koreksi: { ikon: "✅", teks: "Hasil koreksi pengguna" },
-        ai: { ikon: "🤖", teks: "Hasil AI" },
       }[msg.sumber] || null
     : null;
 
