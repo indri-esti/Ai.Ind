@@ -16,8 +16,8 @@ function ChatBox({ messages, loading, chatEndRef }) {
         flexDirection: "column",
         gap: 18,
 
-        // Memberi ruang supaya pesan terakhir tidak ketutup ChatInput
-        paddingBottom: 150,
+        // Ruang kecil di bawah pesan terakhir (ChatInput ada di luar area scroll)
+        paddingBottom: 12,
 
         paddingTop: 20,
         paddingLeft: 16,

@@ -8,6 +8,7 @@ import {
   FiPlay,
   FiX,
   FiRefreshCw,
+  FiPause,
 } from "react-icons/fi";
 
 // =========================================================
@@ -785,6 +786,114 @@ function PratinjauGambar({ src, onTutup }) {
   );
 }
 
+// =========================================================
+// PEMUTAR SUARA (muncul di atas tombol Salin/Dengar)
+// Ada tombol jeda/lanjut, durasi, dan garis waktu yang bisa
+// diseret atau diketuk untuk loncat ke bagian mana saja.
+// =========================================================
+const PEMUTAR_AWAL = {
+  tampil: false,
+  main: false,
+  menyiapkan: false,
+  pos: 0,
+  total: 0,
+  perkiraan: false,
+};
+
+const fmtWaktu = (s) => {
+  if (!isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60);
+  const d = Math.floor(s % 60);
+  return `${m}:${String(d).padStart(2, "0")}`;
+};
+
+function PemutarSuara({
+  pos,
+  total,
+  perkiraan,
+  main,
+  menyiapkan,
+  onJeda,
+  onGeser,
+  onTutup,
+}) {
+  const [geser, setGeser] = useState(null);
+  const geserRef = useRef(null);
+
+  const maks = total > 0 ? total : 1;
+  const nilai = Math.min(geser !== null ? geser : pos, maks);
+  const persen = Math.max(0, Math.min(100, (nilai / maks) * 100));
+
+  const mulaiGeser = (e) => {
+    const v = Number(e.target.value);
+    geserRef.current = v;
+    setGeser(v);
+  };
+
+  const selesaiGeser = () => {
+    if (geserRef.current === null) return;
+    const t = geserRef.current;
+    geserRef.current = null;
+    setGeser(null);
+    onGeser(t);
+  };
+
+  return (
+    <div className="cm-pl" role="group" aria-label="Pemutar suara">
+      <button
+        type="button"
+        className={`cm-pl-btn ${main ? "main" : ""}`}
+        onClick={onJeda}
+        disabled={menyiapkan && !main}
+        aria-label={main ? "Jeda suara" : "Lanjutkan suara"}
+      >
+        {menyiapkan && !main ? (
+          <span className="cm-pl-spin" />
+        ) : main ? (
+          <FiPause size={17} />
+        ) : (
+          <FiPlay size={17} style={{ marginLeft: 2 }} />
+        )}
+      </button>
+
+      <div className="cm-pl-mid">
+        <input
+          type="range"
+          className="cm-pl-range"
+          min={0}
+          max={maks}
+          step="0.05"
+          value={nilai}
+          disabled={total <= 0}
+          onChange={mulaiGeser}
+          onPointerUp={selesaiGeser}
+          onPointerCancel={selesaiGeser}
+          onTouchEnd={selesaiGeser}
+          onKeyUp={selesaiGeser}
+          style={{ "--p": `${persen}%` }}
+          aria-label="Posisi suara"
+        />
+
+        <div className="cm-pl-time">
+          <span>{menyiapkan ? "Menyiapkan..." : fmtWaktu(nilai)}</span>
+          <span>
+            {total > 0 ? `${perkiraan ? "~" : ""}${fmtWaktu(total)}` : "--:--"}
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="cm-pl-x"
+        onClick={onTutup}
+        aria-label="Tutup pemutar"
+      >
+        <FiX size={14} />
+      </button>
+    </div>
+  );
+}
+
 function ChatMessage({ msg }) {
   const [copied, setCopied] = useState(false);
 
@@ -799,6 +908,16 @@ function ChatMessage({ msg }) {
   const audioRef = useRef(null);
   const urlRef = useRef(null);
   const abortRef = useRef(null);
+
+  // Pemutar suara (durasi, jeda, geser)
+  const [pemutar, setPemutar] = useState(PEMUTAR_AWAL);
+  const durasiRef = useRef([]);
+  const idxRef = useRef(0);
+  const lompatRef = useRef(null);
+  const mulaiRef = useRef(0);
+  const selesaiRef = useRef(null);
+  const seekRef = useRef(null);
+  const blobAktifRef = useRef(false);
 
   // Bersihkan markdown di luar blok kode (```...```),
   // supaya kode seperti "# komentar" atau print('a') tidak rusak.
@@ -938,6 +1057,11 @@ function ChatMessage({ msg }) {
 
     if (TTS_BROWSER) window.speechSynthesis.cancel();
 
+    seekRef.current = null;
+    lompatRef.current = null;
+    selesaiRef.current = null;
+    setPemutar(PEMUTAR_AWAL);
+
     setMemuat(false);
     setSpeaking(false);
   };
@@ -980,7 +1104,7 @@ function ChatMessage({ msg }) {
 
   // Putar satu sumber audio (alamat streaming atau blob) sampai selesai,
   // memakai elemen audio yang sama supaya tetap diizinkan di HP
-  const putarSumber = (audio, sumber, token) =>
+  const putarSumber = (audio, sumber, token, mulai = 0) =>
     new Promise((resolve, reject) => {
       // Kalau suara tidak kunjung mulai, anggap gagal supaya bisa dicoba ulang
       let pewaktu = setTimeout(() => {
@@ -1020,7 +1144,28 @@ function ChatMessage({ msg }) {
         setSpeaking(true);
       };
 
+      // Dipakai pemutar: loncat ke bagian lain / pindah potongan
+      selesaiRef.current = () => {
+        hentikanPewaktu();
+        resolve();
+      };
+      blobAktifRef.current = String(sumber).startsWith("blob:");
+
       audio.src = sumber;
+
+      if (mulai > 0) {
+        audio.addEventListener(
+          "loadedmetadata",
+          () => {
+            try {
+              audio.currentTime = mulai;
+            } catch (err) {
+              // abaikan
+            }
+          },
+          { once: true }
+        );
+      }
 
       const p = audio.play();
 
@@ -1062,6 +1207,83 @@ function ChatMessage({ msg }) {
     const potongan = pecahTeks(teksSuara, MAKS_POTONGAN_SUARA);
     const siap = [];
 
+    durasiRef.current = [];
+    idxRef.current = 0;
+    lompatRef.current = null;
+    mulaiRef.current = 0;
+    setPemutar({ ...PEMUTAR_AWAL, tampil: true, menyiapkan: true });
+
+    // Durasi satu potongan: pasti kalau sudah diukur, kalau belum diperkirakan
+    const durasiPotongan = (i) => {
+      const d = durasiRef.current[i];
+      if (d && isFinite(d)) return { d, pasti: true };
+
+      let dt = 0;
+      let ch = 0;
+      durasiRef.current.forEach((x, k) => {
+        if (x && isFinite(x) && potongan[k]) {
+          dt += x;
+          ch += potongan[k].length;
+        }
+      });
+
+      const laju = ch > 0 ? dt / ch : 0.07;
+      return { d: Math.max(1, potongan[i].length * laju), pasti: false };
+    };
+
+    const segarkan = () => {
+      if (tokenSuaraRef.current !== token) return;
+
+      let awal = 0;
+      let total = 0;
+      let perkiraan = false;
+
+      potongan.forEach((_, i) => {
+        const { d, pasti } = durasiPotongan(i);
+        if (!pasti) perkiraan = true;
+        if (i < idxRef.current) awal += d;
+        total += d;
+      });
+
+      const a = audioRef.current;
+      const t = a && isFinite(a.currentTime) ? a.currentTime : 0;
+      const pos = awal + t;
+
+      setPemutar((p) => ({
+        ...p,
+        pos,
+        total: Math.max(total, pos),
+        perkiraan,
+      }));
+    };
+
+    // Ukur durasi dari audio yang sudah diunduh (tanpa mengganggu yang diputar)
+    const ukurDurasi = (idx, blob) => {
+      try {
+        const u = URL.createObjectURL(blob);
+        const a = new Audio();
+        a.preload = "metadata";
+
+        const beres = () => {
+          a.onloadedmetadata = null;
+          a.onerror = null;
+          URL.revokeObjectURL(u);
+        };
+
+        a.onloadedmetadata = () => {
+          if (isFinite(a.duration) && a.duration > 0) {
+            durasiRef.current[idx] = a.duration;
+            segarkan();
+          }
+          beres();
+        };
+        a.onerror = beres;
+        a.src = u;
+      } catch (err) {
+        // abaikan
+      }
+    };
+
     // Unduh potongan ke-idx lebih awal (sekali saja) selagi yang lain diputar
     const siapkan = (idx) => {
       if (idx >= potongan.length || siap[idx]) return;
@@ -1072,8 +1294,47 @@ function ChatMessage({ msg }) {
       ambilAudio(potongan[idx], modeSuara, ctrl.signal)
         .then((blob) => {
           entri.blob = blob;
+          ukurDurasi(idx, blob);
         })
         .catch(() => {});
+    };
+
+    // Geser / ketuk garis waktu -> loncat ke detik tertentu (seluruh pesan)
+    seekRef.current = (detik) => {
+      if (tokenSuaraRef.current !== token) return;
+
+      let awal = 0;
+      let k = potongan.length - 1;
+      let offset = 0;
+
+      for (let i = 0; i < potongan.length; i++) {
+        const { d } = durasiPotongan(i);
+        if (detik < awal + d || i === potongan.length - 1) {
+          k = i;
+          offset = Math.max(0, Math.min(detik - awal, d - 0.05));
+          break;
+        }
+        awal += d;
+      }
+
+      const a = audioRef.current;
+      if (!a) return;
+
+      // Potongan sama dan sumbernya sudah bisa digeser: langsung loncat
+      if (k === idxRef.current && blobAktifRef.current) {
+        try {
+          a.currentTime = offset;
+        } catch (err) {
+          // abaikan
+        }
+        segarkan();
+        return;
+      }
+
+      setPemutar((p) => ({ ...p, menyiapkan: true, pos: detik }));
+      lompatRef.current = { idx: k, offset };
+      a.pause();
+      if (selesaiRef.current) selesaiRef.current();
     };
 
     // Satu elemen audio dibuat langsung saat diklik, supaya
@@ -1081,6 +1342,22 @@ function ChatMessage({ msg }) {
     const audio = new Audio();
     audio.preload = "auto";
     audioRef.current = audio;
+
+    audio.ontimeupdate = segarkan;
+    audio.ondurationchange = () => {
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        durasiRef.current[idxRef.current] = audio.duration;
+      }
+      segarkan();
+    };
+    audio.onplay = () => {
+      if (tokenSuaraRef.current !== token) return;
+      setPemutar((p) => ({ ...p, main: true, menyiapkan: false }));
+    };
+    audio.onpause = () => {
+      if (tokenSuaraRef.current !== token) return;
+      setPemutar((p) => ({ ...p, main: false }));
+    };
 
     // Streaming gagal (server baru bangun, jaringan putus-putus, dll):
     // coba lagi lewat unduhan penuh, sampai 3 kali, tanpa suara cadangan.
@@ -1126,8 +1403,37 @@ function ChatMessage({ msg }) {
 
           // Pakai hasil unduhan kalau sudah selesai, kalau belum
           // langsung streaming supaya suara tidak menunggu
+          idxRef.current = idx;
+          const mulai = mulaiRef.current || 0;
+          mulaiRef.current = 0;
+
           let sumber;
-          const entri = siap[idx];
+          let entri = siap[idx];
+
+          // Loncat ke tengah potongan: perlu audio utuh supaya bisa digeser
+          if (mulai > 0 && !(entri && entri.blob)) {
+            setPemutar((p) => ({ ...p, menyiapkan: true }));
+
+            const blobLompat = await ambilAudio(
+              potongan[idx],
+              modeSuara,
+              ctrl.signal
+            );
+
+            if (tokenSuaraRef.current !== token) return;
+
+            if (lompatRef.current) {
+              const l = lompatRef.current;
+              lompatRef.current = null;
+              mulaiRef.current = l.offset;
+              idx = l.idx - 1;
+              continue;
+            }
+
+            entri = { blob: blobLompat };
+            siap[idx] = entri;
+            ukurDurasi(idx, blobLompat);
+          }
 
           if (entri && entri.blob) {
             sumber = URL.createObjectURL(entri.blob);
@@ -1139,8 +1445,14 @@ function ChatMessage({ msg }) {
           // Siapkan potongan berikutnya selagi yang ini diputar
           siapkan(idx + 1);
 
+          // Potongan pertama masih streaming: unduh juga versi utuhnya
+          // (setelah suara mulai) supaya durasi diketahui dan bisa digeser
+          if (idx === 0 && !(entri && entri.blob)) {
+            setTimeout(() => siapkan(0), 1500);
+          }
+
           try {
-            await putarSumber(audio, sumber, token);
+            await putarSumber(audio, sumber, token, mulai);
           } catch (err) {
             if (err && err.name === "AbortError") return;
             if (tokenSuaraRef.current !== token) return;
@@ -1153,6 +1465,14 @@ function ChatMessage({ msg }) {
           if (urlRef.current) {
             URL.revokeObjectURL(urlRef.current);
             urlRef.current = null;
+          }
+
+          // Pemutar minta loncat ke potongan lain
+          if (lompatRef.current) {
+            const l = lompatRef.current;
+            lompatRef.current = null;
+            mulaiRef.current = l.offset;
+            idx = l.idx - 1;
           }
         }
 
@@ -1174,6 +1494,19 @@ function ChatMessage({ msg }) {
     };
 
     jalankan();
+  };
+
+  // Jeda / lanjut dari pemutar
+  const jedaLanjut = () => {
+    const a = audioRef.current;
+    if (!a) return;
+
+    if (a.paused) {
+      const p = a.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } else {
+      a.pause();
+    }
   };
 
   // Hentikan suara kalau pesan hilang dari layar (misal ganti chat)
@@ -2016,6 +2349,177 @@ function ChatMessage({ msg }) {
             background: rgba(46, 213, 134, 0.12);
             border-color: rgba(46, 213, 134, 0.4);
           }
+
+          /* =====================================================
+             PEMUTAR SUARA
+             (tambahan saja, gaya di atas tidak diubah)
+             ===================================================== */
+          @keyframes cmPlPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 194, 255, 0.45), 0 4px 14px rgba(0, 168, 232, 0.4); }
+            50% { box-shadow: 0 0 0 7px rgba(0, 194, 255, 0), 0 4px 14px rgba(0, 168, 232, 0.4); }
+          }
+
+          .cm-pl {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: min(340px, 100%);
+            box-sizing: border-box;
+            margin-top: 10px;
+            padding: 10px 12px 10px 10px;
+            border-radius: 20px;
+            background:
+              linear-gradient(
+                160deg,
+                rgba(26, 52, 80, 0.9),
+                rgba(13, 28, 46, 0.92)
+              );
+            border: 1px solid rgba(0, 194, 255, 0.22);
+            box-shadow:
+              0 10px 26px rgba(0, 0, 0, 0.3),
+              inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            animation: cmFadeUp 0.3s ease both;
+          }
+
+          .cm-pl-btn {
+            flex-shrink: 0;
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            border: 0;
+            color: #04111a;
+            background: linear-gradient(145deg, #3ddcff, #0a9fe0);
+            box-shadow: 0 4px 14px rgba(0, 168, 232, 0.4);
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            transition: transform 0.15s ease, filter 0.2s ease;
+          }
+
+          .cm-pl-btn.main { animation: cmPlPulse 2.2s ease-in-out infinite; }
+          .cm-pl-btn:active { transform: scale(0.92); }
+          .cm-pl-btn:disabled { cursor: default; filter: saturate(0.7); }
+
+          .cm-pl-btn:focus-visible,
+          .cm-pl-x:focus-visible {
+            outline: 2px solid #00c2ff;
+            outline-offset: 2px;
+          }
+
+          .cm-pl-btn svg, .cm-pl-x svg { pointer-events: none; }
+
+          .cm-pl-spin {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid rgba(4, 17, 26, 0.25);
+            border-top-color: #04111a;
+            animation: cmSpin 0.8s linear infinite;
+          }
+
+          .cm-pl-mid { flex: 1; min-width: 0; }
+
+          .cm-pl-range {
+            -webkit-appearance: none;
+            appearance: none;
+            display: block;
+            width: 100%;
+            height: 22px;
+            margin: 0;
+            background: transparent;
+            cursor: pointer;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          .cm-pl-range:disabled { cursor: default; opacity: 0.6; }
+          .cm-pl-range:focus { outline: none; }
+
+          .cm-pl-range::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: linear-gradient(
+              to right,
+              #2bd6ff 0%,
+              #00c2ff var(--p, 0%),
+              rgba(159, 180, 196, 0.22) var(--p, 0%)
+            );
+          }
+
+          .cm-pl-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            margin-top: -5px;
+            border-radius: 50%;
+            background: #fff;
+            border: 0;
+            box-shadow: 0 0 0 4px rgba(0, 194, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.4);
+            transition: transform 0.15s ease;
+          }
+
+          .cm-pl-range:active::-webkit-slider-thumb { transform: scale(1.2); }
+
+          .cm-pl-range::-moz-range-track {
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(159, 180, 196, 0.22);
+          }
+
+          .cm-pl-range::-moz-range-progress {
+            height: 6px;
+            border-radius: 999px;
+            background: #00c2ff;
+          }
+
+          .cm-pl-range::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border: 0;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(0, 194, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.4);
+          }
+
+          .cm-pl-time {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #8fa9ba;
+            font-variant-numeric: tabular-nums;
+            user-select: none;
+          }
+
+          .cm-pl-x {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            background: rgba(255, 255, 255, 0.05);
+            color: #8fa9ba;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            transition: background 0.2s ease, color 0.2s ease;
+          }
+
+          .cm-pl-x:hover {
+            background: rgba(0, 194, 255, 0.12);
+            color: #8fe4ff;
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .cm-pl, .cm-pl-btn.main { animation: none !important; }
+          }
         `}
       </style>
 
@@ -2114,6 +2618,23 @@ function ChatMessage({ msg }) {
               />
             ))}
           </div>
+
+          {/* =========================
+              PEMUTAR SUARA
+          ========================== */}
+
+          {!isUser && pemutar.tampil && (
+            <PemutarSuara
+              pos={pemutar.pos}
+              total={pemutar.total}
+              perkiraan={pemutar.perkiraan}
+              main={pemutar.main}
+              menyiapkan={memuat || pemutar.menyiapkan}
+              onJeda={jedaLanjut}
+              onGeser={(t) => seekRef.current && seekRef.current(t)}
+              onTutup={hentikanSemua}
+            />
+          )}
 
           {/* =========================
               TOMBOL AKSI
