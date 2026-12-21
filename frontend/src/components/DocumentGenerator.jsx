@@ -82,6 +82,64 @@ function PilihWarna({ nilai, onUbah }) {
 }
 
 // =========================================================
+// PILIH FOTO (otomatis dipotong ke ukuran 3x4)
+// =========================================================
+function PilihFoto({ nilai, onUbah }) {
+  const [salah, setSalah] = useState("");
+
+  const pilih = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // supaya file yang sama bisa dipilih lagi
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const gambar = new Image();
+
+    gambar.onload = () => {
+      const kanvas = document.createElement("canvas");
+      kanvas.width = 450;
+      kanvas.height = 600;
+      const ctx = kanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 450, 600);
+
+      const skala = Math.max(450 / gambar.width, 600 / gambar.height);
+      const w = gambar.width * skala;
+      const h = gambar.height * skala;
+      ctx.drawImage(gambar, (450 - w) / 2, (600 - h) / 2, w, h);
+
+      URL.revokeObjectURL(url);
+      setSalah("");
+      onUbah(kanvas.toDataURL("image/jpeg", 0.9));
+    };
+    gambar.onerror = () => {
+      URL.revokeObjectURL(url);
+      setSalah("Gambar tidak bisa dibaca. Coba foto JPG atau PNG.");
+    };
+    gambar.src = url;
+  };
+
+  return (
+    <div className="dg-foto">
+      {nilai && <img src={nilai} alt="Foto CV" />}
+
+      <label className="dg-btn dg-btn-ghost">
+        {nilai ? "Ganti foto" : "+ Tambah foto"}
+        <input type="file" accept="image/*" onChange={pilih} hidden />
+      </label>
+
+      {nilai && (
+        <button type="button" className="dg-btn dg-btn-ghost" onClick={() => onUbah("")}>
+          Hapus
+        </button>
+      )}
+
+      {salah && <div className="dg-galat" role="alert">{salah}</div>}
+    </div>
+  );
+}
+
+// =========================================================
 // DAFTAR JENIS DOKUMEN + ISIAN FORM
 // =========================================================
 const JENIS = [
@@ -92,6 +150,7 @@ const JENIS = [
     ikon: FiUser,
     format: ["pdf", "docx"],
     isian: [
+      { k: "foto", label: "Foto (opsional)", tipe: "foto" },
       { k: "nama", label: "Nama lengkap", wajib: true },
       {
         k: "kontak",
@@ -267,6 +326,26 @@ function Pratinjau({ dok }) {
     >
       {dok.blok.map((b, i) => {
         switch (b.t) {
+          case "kepala":
+            return (
+              <div key={i} className="dg-k-kepala" style={{ color: b.tinta }}>
+                <div>
+                  <div className="dg-k-nama">{b.nama}</div>
+                  <div className="dg-k-posisi">{b.posisi}</div>
+                  {b.kontak.map((k, j) => (
+                    <div key={j} className="dg-k-kontak">{k}</div>
+                  ))}
+                </div>
+                {b.foto && <img src={b.foto} alt="Foto" />}
+              </div>
+            );
+          case "kop":
+            return (
+              <div key={i} className="dg-k-kop">
+                <div className="dg-k-nama">{b.nama}</div>
+                <div className="dg-k-kontak">{b.ket}</div>
+              </div>
+            );
           case "nama":
             return <div key={i} className="dg-k-nama">{b.text}</div>;
           case "kontak":
@@ -677,14 +756,27 @@ function DocumentGenerator({ show, onClose }) {
         .dg-kertas p { margin: 0 0 6px; }
         .dg-k-nama { font-size: 20px; font-weight: 800; color: var(--aksen); }
         .dg-k-kontak { font-size: 10.5px; color: #666; margin-bottom: 4px; }
-        .dg-k-h { margin-top: 10px; padding-bottom: 2px; border-bottom: 1.5px solid var(--aksen); font-size: 11px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: var(--aksen); }
+        .dg-k-kepala { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: -18px -16px 12px; padding: 20px 16px; background: var(--aksen); }
+        .dg-k-kepala > div { min-width: 0; }
+        .dg-k-kepala .dg-k-nama, .dg-k-kepala .dg-k-kontak { color: inherit; }
+        .dg-k-kepala .dg-k-kontak { margin: 0; }
+        .dg-k-posisi { font-size: 12.5px; margin-bottom: 8px; }
+        .dg-k-kepala img { width: 72px; height: 96px; flex-shrink: 0; border: 2px solid #fff; border-radius: 4px; }
+        .dg-foto { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .dg-foto img { width: 54px; height: 72px; border-radius: 8px; }
+        .dg-foto .dg-btn { width: auto; padding: 0 16px; box-sizing: border-box; }
+        .dg-field .dg-foto label { display: inline-flex; margin: 0; }
+        .dg-k-h { margin: 12px 0 6px; padding: 4px 8px; border-left: 4px solid var(--aksen); background: color-mix(in srgb, var(--aksen) 10%, white); font-size: 11px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: var(--aksen); }
+        .dg-k-kop { margin-bottom: 14px; border-bottom: 4px double var(--aksen); }
+        .dg-k-h2 + .dg-k-h2 { padding-bottom: 4px; margin-bottom: 8px; border-bottom: 2px solid var(--aksen); }
+        .dg-kertas .dg-k-sub { padding-left: 7px; border-left: 3px solid var(--aksen); color: var(--aksen); }
         .dg-k-h2 { text-align: center; font-weight: 800; font-size: 13px; margin-top: 4px; color: var(--aksen); }
         .dg-k-sub { font-weight: 700; margin: 8px 0 3px; }
         .dg-k-li { position: relative; padding-left: 14px; }
         .dg-k-li::before { content: "\\2022"; position: absolute; left: 3px; }
         .dg-k-kv { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; }
         .dg-k-kv em { color: #666; white-space: nowrap; }
-        .dg-k-cover { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 36px 0; text-align: center; }
+        .dg-k-cover { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 36px 12px; text-align: center; border: 4px double var(--aksen); border-top-width: 14px; border-bottom-width: 14px; }
         .dg-k-cover strong { font-size: 15px; margin-bottom: 18px; color: var(--aksen); }
         .dg-k-pb { margin: 14px 0; border: 0; border-top: 1px dashed #bbb; }
 
@@ -693,6 +785,9 @@ function DocumentGenerator({ show, onClose }) {
           position: relative; padding: 14px 16px; border-radius: 12px;
           background: #0b1b2b; border: 1px solid rgba(0, 194, 255, 0.2); border-left: 4px solid #00c2ff;
         }
+        .dg-slide::after { content: ""; position: absolute; top: -18px; right: -18px; width: 58px; height: 58px; border-radius: 50%; background: currentColor; opacity: 0.12; pointer-events: none; }
+        .dg-slide { overflow: hidden; }
+        .dg-slide-judul { color: #fff; }
         .dg-slide b { display: block; font-size: 14px; margin-bottom: 6px; }
         .dg-slide ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: #cfe0ec; line-height: 1.55; }
         .dg-slide em { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: #7f9bb0; font-style: normal; }
@@ -797,6 +892,8 @@ function DocumentGenerator({ show, onClose }) {
                       placeholder={i.placeholder}
                       onChange={(e) => ubah(i.k, e.target.value)}
                     />
+                  ) : i.tipe === "foto" ? (
+                    <PilihFoto nilai={nilai[i.k]} onUbah={(v) => ubah(i.k, v)} />
                   ) : i.tipe === "warna" ? (
                     <PilihWarna
                       nilai={nilai[i.k] || i.awal}
@@ -856,12 +953,14 @@ function DocumentGenerator({ show, onClose }) {
 
               <div className="dg-ganti">
                 {jenis.isian
-                  .filter((i) => i.tipe === "warna" || i.k === "tema")
+                  .filter((i) => i.tipe === "warna" || i.tipe === "foto" || i.k === "tema")
                   .map((i) => (
                     <div className="dg-field" key={i.k}>
-                      <label>{i.k === "warna" ? "Ganti warna" : "Gaya latar"}</label>
+                      <label>{i.k === "warna" ? "Ganti warna" : i.k === "foto" ? "Foto CV" : "Gaya latar"}</label>
 
-                      {i.tipe === "warna" ? (
+                      {i.tipe === "foto" ? (
+                        <PilihFoto nilai={nilai[i.k]} onUbah={(v) => ubahTampilan(i.k, v)} />
+                      ) : i.tipe === "warna" ? (
                         <PilihWarna
                           nilai={nilai[i.k] || i.awal}
                           onUbah={(v) => ubahTampilan(i.k, v)}

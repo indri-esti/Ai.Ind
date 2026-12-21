@@ -175,9 +175,15 @@ export const bangunDokumen = (jenis, f, d) => {
   // ----- CV -----
   if (jenis === "cv") {
     const blok = [];
-    blok.push({ t: "nama", text: str(f.nama) });
-
-    if (str(f.kontak)) blok.push({ t: "kontak", text: str(f.kontak) });
+    // Kepala CV: nama, posisi, kontak (satu per baris), dan foto
+    blok.push({
+      t: "kepala",
+      nama: str(f.nama),
+      posisi: str(f.posisi),
+      kontak: str(f.kontak).split(/[,;|\n]+/).map((x) => x.trim()).filter(Boolean),
+      foto: str(f.foto),
+      tinta: terangnya(warna) > 0.6 ? "#111827" : "#ffffff",
+    });
 
     if (str(data.ringkasan)) {
       blok.push({ t: "h", text: "Ringkasan" });
@@ -240,6 +246,7 @@ export const bangunDokumen = (jenis, f, d) => {
     const tgl = tanggalIndonesia();
     const blok = [];
 
+    blok.push({ t: "kop", nama: str(f.nama), ket: `Pelamar ${str(f.posisi)}` });
     blok.push({ t: "right", text: kota ? `${kota}, ${tgl}` : tgl });
     blok.push({ t: "sp", n: 3 });
     blok.push({ t: "p", text: `Perihal: Lamaran Pekerjaan sebagai ${str(f.posisi)}` });
@@ -458,23 +465,83 @@ export async function buatPdf(dok) {
   };
 
   blok.forEach((b) => {
-    if (b.t === "nama") {
+    if (b.t === "kepala") {
+      const lebar = b.foto ? W - 36 : W;
+      const bagian = [
+        [b.nama, 22, true, 1.2, 1],
+        [b.posisi, 12, false, 1.3, 3],
+        ...b.kontak.map((k) => [k, 9.5, false, 1.45, 0]),
+      ]
+        .filter((x) => x[0])
+        .map(([t, ukuran, tebal, jarak, sesudah]) => {
+          gayaFont(tebal, false);
+          doc.setFontSize(ukuran);
+          const baris = doc.splitTextToSize(bersihPdf(t), lebar);
+          return { baris, ukuran, tebal, tinggi: ukuran * PT * jarak, sesudah };
+        });
+      const isi = bagian.reduce((n, x) => n + x.baris.length * x.tinggi + x.sesudah, 0);
+      const tinggiKepala = Math.max(isi, b.foto ? 40 : 0) + 20;
+
+      doc.setFillColor(...rgb(AKSEN));
+      doc.rect(0, 0, 210, tinggiKepala, "F");
+
+      let posY = 10;
+      doc.setTextColor(...rgb(b.tinta));
+      bagian.forEach((x) => {
+        gayaFont(x.tebal, false);
+        doc.setFontSize(x.ukuran);
+        x.baris.forEach((ln) => {
+          doc.text(ln, M, posY + x.tinggi * 0.75);
+          posY += x.tinggi;
+        });
+        posY += x.sesudah;
+      });
+
+      if (b.foto) {
+        doc.setFillColor(255, 255, 255);
+        doc.rect(M + W - 31, 9, 31, 41, "F");
+        doc.addImage(b.foto, "JPEG", M + W - 30, 10, 29, 39);
+      }
+      y = tinggiKepala + 3;
+    } else if (b.t === "kop") {
+      doc.setFillColor(...rgb(AKSEN));
+      doc.rect(0, 0, 210, 6, "F");
+      y = 14;
+      tulis(b.nama, { ukuran: 20, tebal: true, warna: AKSEN, jarak: 1.2 });
+      tulis(b.ket, { ukuran: 11, warna: "#555555", sesudah: 2 });
+      doc.setDrawColor(...rgb(AKSEN));
+      doc.setLineWidth(1);
+      doc.line(M, y, M + W, y);
+      doc.setLineWidth(0.3);
+      doc.line(M, y + 1.4, M + W, y + 1.4);
+      y += 7;
+    } else if (b.t === "nama") {
       tulis(b.text, { ukuran: 22, tebal: true, warna: AKSEN, jarak: 1.2, sesudah: 1 });
     } else if (b.t === "kontak") {
       tulis(b.text, { ukuran: 9.5, warna: "#555555", sesudah: 3 });
     } else if (b.t === "h") {
-      y += 3;
-      tulis(b.text.toUpperCase(), { ukuran: 11, tebal: true, warna: AKSEN, sesudah: 0.5 });
-      doc.setDrawColor(...rgb(AKSEN));
-      doc.setLineWidth(0.4);
-      doc.line(M, y, M + W, y);
-      y += 2.5;
+      y += 4;
+      barisBaru(20); // judul bagian jangan tertinggal di dasar halaman
+      doc.setFillColor(...rgb("#" + campur(AKSEN, "#ffffff", 0.9)));
+      doc.rect(M, y, W, 7.5, "F");
+      doc.setFillColor(...rgb(AKSEN));
+      doc.rect(M, y, 1.6, 7.5, "F");
+      y += 0.9;
+      tulis(b.text.toUpperCase(), { ukuran: 11, tebal: true, warna: AKSEN, indent: 4 });
+      y += 3.6;
     } else if (b.t === "h2") {
       y += 1;
       tulis(b.text, { ukuran: 13, tebal: true, warna: AKSEN, rata: "center", sesudah: b.sesudah || 0 });
+      if (b.sesudah) {
+        doc.setFillColor(...rgb(AKSEN));
+        doc.rect(90, y - 2, 30, 0.9, "F");
+      }
     } else if (b.t === "sub") {
       y += 2;
-      tulis(b.text, { tebal: true, sesudah: 1 });
+      barisBaru(16);
+      doc.setFillColor(...rgb(AKSEN));
+      doc.rect(M, y + 0.8, 1.2, 4.6, "F");
+      tulis(b.text, { tebal: true, warna: AKSEN, indent: 4, sesudah: 1.5 });
     } else if (b.t === "p") {
       tulis(b.text, { tebal: !!b.tebal, miring: !!b.miring, warna: b.aksen ? AKSEN : "#000000", sesudah: 1.5 });
     } else if (b.t === "li") {
@@ -514,6 +581,14 @@ export async function buatPdf(dok) {
     } else if (b.t === "center") {
       tulis(b.text, { rata: "center", tebal: !!b.tebal });
     } else if (b.t === "cover") {
+      doc.setFillColor(...rgb(AKSEN));
+      doc.rect(0, 0, 210, 22, "F");
+      doc.rect(0, TINGGI - 22, 210, 22, "F");
+      doc.setDrawColor(...rgb(AKSEN));
+      doc.setLineWidth(1);
+      doc.rect(14, 30, 182, TINGGI - 60);
+      doc.setLineWidth(0.3);
+      doc.rect(16.5, 32.5, 177, TINGGI - 65);
       y = 85;
       tulis(b.judul, { ukuran: 20, tebal: true, warna: AKSEN, rata: "center", jarak: 1.5, sesudah: 30 });
       b.baris.forEach((t) => {
@@ -562,6 +637,12 @@ export async function buatDocx(dok) {
     PageBreak,
     Footer,
     PageNumber,
+    Table,
+    TableRow,
+    TableCell,
+    WidthType,
+    ImageRun,
+    ShadingType,
   } = D;
 
   const { gaya, blok } = dok;
@@ -583,7 +664,67 @@ export async function buatDocx(dok) {
     });
 
   blok.forEach((b) => {
-    if (b.t === "nama") {
+    if (b.t === "kepala") {
+      const tinta = b.tinta.replace("#", "");
+      const garis = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+      const tanpaGaris = { top: garis, bottom: garis, left: garis, right: garis };
+      const baris = (t, ukuran, tebal, after = 20) =>
+        new Paragraph({
+          children: [teks(t, { ukuran, tebal, warna: tinta })],
+          spacing: { after },
+        });
+      const lebarFoto = b.foto ? 2200 : 0;
+      const sel = (width, children, rata) =>
+        new TableCell({
+          width: { size: width, type: WidthType.DXA },
+          borders: tanpaGaris,
+          shading: { type: ShadingType.CLEAR, color: "auto", fill: aksen },
+          margins: { top: 240, bottom: 240, left: 240, right: 240 },
+          verticalAlign: "center",
+          children: rata
+            ? [new Paragraph({ alignment: AlignmentType.RIGHT, children })]
+            : children,
+        });
+
+      const sels = [
+        sel(lebarTab - lebarFoto, [
+          baris(b.nama, 22, true, 40),
+          baris(b.posisi, 12, false, 120),
+          ...b.kontak.map((k) => baris(k, 9.5, false)),
+        ]),
+      ];
+
+      if (b.foto) {
+        const data = Uint8Array.from(atob(b.foto.split(",")[1]), (c) => c.charCodeAt(0));
+        sels.push(
+          sel(
+            lebarFoto,
+            [new ImageRun({ type: "jpg", data, transformation: { width: 108, height: 144 } })],
+            true
+          )
+        );
+      }
+
+      out.push(
+        new Table({
+          width: { size: lebarTab, type: WidthType.DXA },
+          columnWidths: b.foto ? [lebarTab - lebarFoto, lebarFoto] : [lebarTab],
+          borders: { ...tanpaGaris, insideHorizontal: garis, insideVertical: garis },
+          rows: [new TableRow({ children: sels })],
+        })
+      );
+    } else if (b.t === "kop") {
+      out.push(
+        new Paragraph({
+          children: [teks(b.nama, { ukuran: 20, tebal: true, warna: aksen })],
+        }),
+        new Paragraph({
+          children: [teks(b.ket, { ukuran: 11, warna: "555555" })],
+          border: { bottom: { style: BorderStyle.THICK_THIN_SMALL_GAP, size: 24, color: aksen, space: 6 } },
+          spacing: { after: 240 },
+        })
+      );
+    } else if (b.t === "nama") {
       out.push(
         new Paragraph({
           children: [teks(b.text, { ukuran: 22, tebal: true, warna: aksen })],
@@ -601,9 +742,11 @@ export async function buatDocx(dok) {
       out.push(
         new Paragraph({
           children: [teks(b.text.toUpperCase(), { ukuran: 11, tebal: true, warna: aksen })],
+          shading: { type: ShadingType.CLEAR, color: "auto", fill: campur(dok.warna, "#ffffff", 0.9) },
           border: {
-            bottom: { style: BorderStyle.SINGLE, size: 6, color: aksen, space: 1 },
+            left: { style: BorderStyle.SINGLE, size: 24, color: aksen, space: 6 },
           },
+          keepNext: true,
           spacing: { before: 200, after: 100 },
         })
       );
@@ -613,13 +756,18 @@ export async function buatDocx(dok) {
           alignment: AlignmentType.CENTER,
           children: [teks(b.text, { ukuran: 13, tebal: true, warna: aksen })],
           spacing: { before: 60, after: b.sesudah ? 200 : 0 },
+          border: b.sesudah
+            ? { bottom: { style: BorderStyle.SINGLE, size: 12, color: aksen, space: 4 } }
+            : undefined,
         })
       );
     } else if (b.t === "sub") {
       out.push(
         new Paragraph({
-          children: [teks(b.text, { tebal: true })],
-          spacing: { before: 120, after: 60 },
+          children: [teks(b.text, { tebal: true, warna: aksen })],
+          border: { left: { style: BorderStyle.SINGLE, size: 18, color: aksen, space: 6 } },
+          keepNext: true,
+          spacing: { before: 160, after: 80 },
         })
       );
     } else if (b.t === "p") {
@@ -676,6 +824,10 @@ export async function buatDocx(dok) {
         new Paragraph({
           alignment: AlignmentType.CENTER,
           spacing: { before: 3200, after: 1200 },
+          border: {
+            top: { style: BorderStyle.SINGLE, size: 36, color: aksen, space: 18 },
+            bottom: { style: BorderStyle.SINGLE, size: 36, color: aksen, space: 18 },
+          },
           children: [teks(b.judul, { ukuran: 20, tebal: true, warna: aksen })],
         })
       );
@@ -774,13 +926,22 @@ export async function buatPptx(dok, tipeKeluaran = "blob") {
     });
   }
 
+  // Hiasan lingkaran di slide judul
+  const bulat = (sl, x, y, d, c, t) =>
+    sl.addShape(pptx.ShapeType.ellipse, { x, y, w: d, h: d, fill: { color: c, transparency: t }, line: { color: c, transparency: 100 } });
+  bulat(s0, 10.4, 0.3, 2.6, garisJudul, 75);
+  bulat(s0, 11.6, 2.0, 1.2, garisJudul, 55);
+
   // Slide isi
   dok.slide.forEach((s, i) => {
     const sl = pptx.addSlide();
     sl.background = { color: latarIsi };
     sl.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: 7.5, fill: { color: aksen }, line: { color: aksen } });
+    bulat(sl, 12.1, 0.25, 0.9, aksen, 65);
+    bulat(sl, 11.7, 0.85, 0.45, aksen, 40);
+    sl.addShape(pptx.ShapeType.rect, { x: 0.22, y: 7.38, w: 13.11, h: 0.12, fill: { color: aksen }, line: { color: aksen } });
     sl.addText(s.judul, {
-      x: 0.8, y: 0.45, w: 11.8, h: 1.0,
+      x: 0.8, y: 0.45, w: 10.8, h: 1.0,
       fontFace: FONT, fontSize: 30, bold: true, color: tintaJudul, valign: "middle", fit: "shrink",
     });
     sl.addShape(pptx.ShapeType.rect, { x: 0.8, y: 1.5, w: 1.0, h: 0.06, fill: { color: aksen }, line: { color: aksen } });
