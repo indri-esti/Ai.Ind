@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Form } from "react-bootstrap";
 import { FaArrowUp } from "react-icons/fa";
-import { FiPlus, FiMic, FiImage, FiCamera, FiVideo } from "react-icons/fi";
+import { FiPlus, FiMic, FiImage, FiCamera, FiVideo, FiFileText } from "react-icons/fi";
 
 // Tinggi maksimal textarea sebelum mulai scroll di dalamnya
 const MAX_TEXTAREA_HEIGHT = 200;
@@ -39,6 +39,7 @@ function ChatInput({
   pilihGambar,
   imagePreview,
   onBuatVideo,
+  onBuatDokumen,
 }) {
   const textareaRef = useRef(null);
 
@@ -1041,6 +1042,26 @@ function ChatInput({
                     <span className="ci-plus-menu-copy">
                       <strong>Buat Video AI</strong>
                       <small>Buat video dari teks atau gambar</small>
+                    </span>
+                  </button>
+
+                  <div className="ci-plus-menu-divider" />
+
+                  <button
+                    type="button"
+                    className="ci-plus-menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuPlusTerbuka(false);
+                      if (typeof onBuatDokumen === "function") {
+                        onBuatDokumen();
+                      }
+                    }}
+                  >
+                    <span className="ci-plus-menu-icon"><FiFileText size={19} /></span>
+                    <span className="ci-plus-menu-copy">
+                      <strong>Buat Dokumen</strong>
+                      <small>CV, surat lamaran, presentasi, makalah</small>
                     </span>
                   </button>
 

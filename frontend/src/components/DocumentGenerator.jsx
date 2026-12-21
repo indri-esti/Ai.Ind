@@ -1,0 +1,922 @@
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import {
+  FiX,
+  FiUser,
+  FiMail,
+  FiMonitor,
+  FiBookOpen,
+  FiDownload,
+  FiArrowLeft,
+  FiRefreshCw,
+  FiChevronRight,
+} from "react-icons/fi";
+
+import api from "../api";
+
+import {
+  buatPrompt,
+  ambilJson,
+  bangunDokumen,
+  buatPdf,
+  buatDocx,
+  buatPptx,
+  simpanFile,
+  campur,
+  WARNA_AWAL,
+  WARNA_FORMAL,
+} from "../utils/dokumen";
+
+// =========================================================
+// PILIHAN WARNA
+// =========================================================
+const PALET = [
+  { nama: "Biru", hex: "#0B5C8A" },
+  { nama: "Hijau", hex: "#15803D" },
+  { nama: "Teal", hex: "#0F766E" },
+  { nama: "Merah", hex: "#B91C1C" },
+  { nama: "Oranye", hex: "#C2410C" },
+  { nama: "Ungu", hex: "#6D28D9" },
+  { nama: "Pink", hex: "#BE185D" },
+  { nama: "Hitam", hex: "#111827" },
+];
+
+function PilihWarna({ nilai, onUbah }) {
+  const adaDiPalet = PALET.some((p) => p.hex.toLowerCase() === String(nilai).toLowerCase());
+
+  return (
+    <div className="dg-warna" role="radiogroup" aria-label="Warna dokumen">
+      {PALET.map((p) => {
+        const aktif = p.hex.toLowerCase() === String(nilai).toLowerCase();
+
+        return (
+          <button
+            key={p.hex}
+            type="button"
+            role="radio"
+            aria-checked={aktif}
+            aria-label={p.nama}
+            title={p.nama}
+            className={`dg-warna-btn ${aktif ? "aktif" : ""}`}
+            style={{ background: p.hex }}
+            onClick={() => onUbah(p.hex)}
+          />
+        );
+      })}
+
+      <span
+        className={`dg-warna-btn dg-warna-kustom ${!adaDiPalet ? "aktif" : ""}`}
+        style={!adaDiPalet ? { background: nilai } : undefined}
+        title="Warna lain"
+      >
+        <span aria-hidden="true">+</span>
+        <input
+          type="color"
+          value={nilai}
+          onChange={(e) => onUbah(e.target.value)}
+          aria-label="Pilih warna lain"
+        />
+      </span>
+    </div>
+  );
+}
+
+// =========================================================
+// DAFTAR JENIS DOKUMEN + ISIAN FORM
+// =========================================================
+const JENIS = [
+  {
+    id: "cv",
+    nama: "CV",
+    ket: "Curriculum vitae siap kirim",
+    ikon: FiUser,
+    format: ["pdf", "docx"],
+    isian: [
+      { k: "nama", label: "Nama lengkap", wajib: true },
+      {
+        k: "kontak",
+        label: "Kontak",
+        placeholder: "email, no. HP, kota",
+      },
+      { k: "posisi", label: "Posisi yang dilamar", wajib: true },
+      {
+        k: "data",
+        label: "Data dirimu",
+        tipe: "area",
+        wajib: true,
+        placeholder:
+          "Pendidikan, pengalaman kerja/organisasi/magang, keahlian, sertifikat. Tulis apa adanya, AI yang merapikan.",
+      },
+      { k: "warna", label: "Warna CV", tipe: "warna", awal: WARNA_AWAL },
+    ],
+  },
+  {
+    id: "surat",
+    nama: "Surat Lamaran",
+    ket: "Surat lamaran kerja formal",
+    ikon: FiMail,
+    format: ["pdf", "docx"],
+    isian: [
+      { k: "nama", label: "Nama lengkap", wajib: true },
+      { k: "posisi", label: "Posisi yang dilamar", wajib: true },
+      { k: "perusahaan", label: "Nama perusahaan", wajib: true },
+      { k: "kota", label: "Kota", placeholder: "contoh: Jakarta" },
+      {
+        k: "data",
+        label: "Tentang kamu",
+        tipe: "area",
+        wajib: true,
+        placeholder:
+          "Pendidikan terakhir, pengalaman, keahlian, alasan tertarik.",
+      },
+      { k: "warna", label: "Warna nama (opsional)", tipe: "warna", awal: WARNA_FORMAL },
+    ],
+  },
+  {
+    id: "ppt",
+    nama: "Presentasi",
+    ket: "Slide PowerPoint",
+    ikon: FiMonitor,
+    format: ["pptx"],
+    isian: [
+      { k: "topik", label: "Topik presentasi", wajib: true },
+      {
+        k: "jumlah",
+        label: "Jumlah slide isi",
+        tipe: "pilih",
+        pilihan: ["5", "8", "10", "12"],
+        awal: "8",
+      },
+      {
+        k: "tujuan",
+        label: "Untuk siapa / tujuan",
+        placeholder: "contoh: tugas kelas, rapat tim",
+      },
+      {
+        k: "catatan",
+        label: "Catatan tambahan",
+        tipe: "area",
+        placeholder: "Opsional. Poin yang wajib ada, gaya bahasa, dll.",
+      },
+      { k: "warna", label: "Warna presentasi", tipe: "warna", awal: WARNA_AWAL },
+      {
+        k: "tema",
+        label: "Gaya latar",
+        tipe: "pilih",
+        pilihan: ["gelap", "terang"],
+        awal: "gelap",
+      },
+    ],
+  },
+  {
+    id: "makalah",
+    nama: "Makalah / Tugas",
+    ket: "Cover, bab, dan penutup",
+    ikon: FiBookOpen,
+    format: ["pdf", "docx"],
+    isian: [
+      { k: "judul", label: "Judul / topik", wajib: true },
+      {
+        k: "jenjang",
+        label: "Tingkat",
+        tipe: "pilih",
+        pilihan: ["SMP", "SMA/SMK", "Kuliah"],
+        awal: "SMA/SMK",
+      },
+      { k: "nama", label: "Nama penulis", wajib: true },
+      { k: "instansi", label: "Sekolah / kampus" },
+      {
+        k: "panjang",
+        label: "Panjang",
+        tipe: "pilih",
+        pilihan: ["singkat", "sedang"],
+        awal: "singkat",
+      },
+      {
+        k: "sumber",
+        label: "Daftar pustaka (opsional)",
+        tipe: "area",
+        placeholder:
+          "Satu sumber per baris. Kosongkan kalau belum ada, AI tidak akan mengarang sumber.",
+      },
+      { k: "warna", label: "Warna judul (opsional)", tipe: "warna", awal: WARNA_FORMAL },
+    ],
+  },
+];
+
+const NAMA_FORMAT = { pdf: "PDF", docx: "Word", pptx: "PowerPoint" };
+
+const awalIsian = (jenis) => {
+  const o = {};
+  jenis.isian.forEach((i) => {
+    o[i.k] = i.awal || "";
+  });
+  return o;
+};
+
+// =========================================================
+// PRATINJAU
+// =========================================================
+function Pratinjau({ dok }) {
+  if (dok.jenis === "ppt") {
+    const gelap = dok.tema !== "terang";
+    const latarJudul = gelap ? `#${campur(dok.warna, "#000000", 0.84)}` : dok.warna;
+    const latarIsi = gelap ? `#${campur(dok.warna, "#000000", 0.78)}` : "#ffffff";
+
+    return (
+      <div className="dg-slides">
+        <div
+          className="dg-slide dg-slide-judul"
+          style={{ background: latarJudul, borderLeftColor: gelap ? dok.warna : "#ffffff" }}
+        >
+          <strong style={{ color: "#fff" }}>{dok.judul}</strong>
+          {dok.subjudul && (
+            <span style={{ color: gelap ? "#9fe3ff" : "rgba(255,255,255,.8)" }}>
+              {dok.subjudul}
+            </span>
+          )}
+        </div>
+
+        {dok.slide.map((s, i) => (
+          <div
+            className="dg-slide"
+            key={i}
+            style={{
+              background: latarIsi,
+              borderLeftColor: dok.warna,
+              color: gelap ? "#fff" : "#1f2937",
+            }}
+          >
+            <b>{s.judul}</b>
+            <ul style={{ color: gelap ? "#cfe0ec" : "#374151" }}>
+              {s.poin.map((p, j) => (
+                <li key={j}>{p}</li>
+              ))}
+            </ul>
+            <em>{i + 2}</em>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`dg-kertas ${dok.gaya.font === "times" ? "serif" : ""}`}
+      style={{ "--aksen": dok.warna }}
+    >
+      {dok.blok.map((b, i) => {
+        switch (b.t) {
+          case "nama":
+            return <div key={i} className="dg-k-nama">{b.text}</div>;
+          case "kontak":
+            return <div key={i} className="dg-k-kontak">{b.text}</div>;
+          case "h":
+            return <div key={i} className="dg-k-h">{b.text}</div>;
+          case "h2":
+            return <div key={i} className="dg-k-h2">{b.text}</div>;
+          case "sub":
+            return <div key={i} className="dg-k-sub">{b.text}</div>;
+          case "li":
+            return <div key={i} className="dg-k-li">{b.text}</div>;
+          case "kv":
+            return (
+              <div key={i} className="dg-k-kv">
+                <b>{b.kiri}</b>
+                <em>{b.kanan}</em>
+              </div>
+            );
+          case "sp":
+            return <div key={i} style={{ height: (b.n || 1) * 3 }} />;
+          case "right":
+            return <div key={i} style={{ textAlign: "right" }}>{b.text}</div>;
+          case "cover":
+            return (
+              <div key={i} className="dg-k-cover">
+                <strong>{b.judul}</strong>
+                {b.baris.map((t, j) => (
+                  <span key={j}>{t || "\u00A0"}</span>
+                ))}
+              </div>
+            );
+          case "pb":
+            return <hr key={i} className="dg-k-pb" />;
+          case "p":
+            return (
+              <p
+                key={i}
+                style={{
+                  fontWeight: b.tebal ? 700 : 400,
+                  fontStyle: b.miring ? "italic" : "normal",
+                  color: b.aksen ? dok.warna : undefined,
+                }}
+              >
+                {b.text}
+              </p>
+            );
+          default:
+            return null;
+        }
+      })}
+    </div>
+  );
+}
+
+// =========================================================
+// KOMPONEN UTAMA
+// =========================================================
+function DocumentGenerator({ show, onClose }) {
+  const [tahap, setTahap] = useState("pilih"); // pilih | form | memuat | hasil
+  const [jenis, setJenis] = useState(null);
+  const [nilai, setNilai] = useState({});
+  const [dok, setDok] = useState(null);
+  const [dataAI, setDataAI] = useState(null);
+  const [galat, setGalat] = useState("");
+  const [info, setInfo] = useState("");
+  const [unduh, setUnduh] = useState("");
+  const jalanRef = useRef(0);
+
+  // Kunci scroll halaman + tutup dengan Escape
+  useEffect(() => {
+    if (!show) return;
+
+    const lama = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const esc = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", esc);
+
+    return () => {
+      document.body.style.overflow = lama;
+      window.removeEventListener("keydown", esc);
+    };
+  }, [show, onClose]);
+
+  // Setiap dibuka mulai dari awal
+  useEffect(() => {
+    if (show) {
+      setTahap("pilih");
+      setJenis(null);
+      setDok(null);
+      setGalat("");
+      setInfo("");
+    } else {
+      jalanRef.current += 1; // batalkan permintaan yang masih jalan
+    }
+  }, [show]);
+
+  if (!show) return null;
+
+  const pilihJenis = (j) => {
+    setJenis(j);
+    setNilai(awalIsian(j));
+    setGalat("");
+    setInfo("");
+    setTahap("form");
+  };
+
+  const ubah = (k, v) => setNilai((p) => ({ ...p, [k]: v }));
+
+  const lengkap =
+    jenis && jenis.isian.every((i) => !i.wajib || String(nilai[i.k] || "").trim());
+
+  const buatDenganAI = async () => {
+    if (!jenis || !lengkap) return;
+
+    const giliran = jalanRef.current + 1;
+    jalanRef.current = giliran;
+
+    setTahap("memuat");
+    setGalat("");
+    setInfo("");
+
+    try {
+      let user = {};
+      try {
+        const saved = localStorage.getItem("user");
+        user = saved ? JSON.parse(saved) : {};
+      } catch (e) {
+        user = {};
+      }
+
+      const userId = Number(user?.id);
+
+      if (!Number.isInteger(userId) || userId <= 0) {
+        throw new Error("Sesi login tidak valid. Silakan logout lalu login kembali.");
+      }
+
+      const prompt = buatPrompt(jenis.id, nilai);
+      let data = null;
+      let galatTerakhir = null;
+
+      // Kalau AI membalas bukan JSON, coba sekali lagi
+      for (let i = 0; i < 2 && !data; i++) {
+        try {
+          const res = await api.post("/chat", {
+            message: prompt,
+            user_id: userId,
+            chat_id: null,
+            image: null,
+          });
+
+          if (jalanRef.current !== giliran) return;
+
+          data = ambilJson(res.data?.reply);
+        } catch (e) {
+          galatTerakhir = e;
+          if (e.response || e.request) break; // masalah jaringan/server, jangan diulang
+        }
+      }
+
+      if (jalanRef.current !== giliran) return;
+      if (!data) throw galatTerakhir || new Error("Gagal menyusun dokumen.");
+
+      const hasil = bangunDokumen(jenis.id, nilai, data);
+      setDataAI(data);
+
+      if (jenis.id === "ppt" && hasil.slide.length === 0) {
+        throw new Error("AI belum menghasilkan slide. Coba lagi.");
+      }
+
+      setDok(hasil);
+      setTahap("hasil");
+    } catch (e) {
+      if (jalanRef.current !== giliran) return;
+
+      let pesan = e?.message || "Gagal menyusun dokumen.";
+
+      if (e?.response) {
+        pesan =
+          e.response.data?.error ||
+          e.response.data?.message ||
+          `Server mengembalikan error ${e.response.status}.`;
+      } else if (e?.request) {
+        pesan = "Server tidak dapat dihubungi. Periksa koneksi internet.";
+      }
+
+      setGalat(pesan);
+      setTahap("form");
+    }
+  };
+
+  const unduhFile = async (format) => {
+    if (!dok || unduh) return;
+
+    setUnduh(format);
+    setGalat("");
+    setInfo("");
+
+    try {
+      const blob =
+        format === "pdf"
+          ? await buatPdf(dok)
+          : format === "docx"
+          ? await buatDocx(dok)
+          : await buatPptx(dok);
+
+      const nama = `${dok.namaFile}.${format}`;
+      const hasil = await simpanFile(blob, nama);
+
+      setInfo(
+        hasil === "dibagikan"
+          ? "Pilih tempat menyimpan di menu yang muncul."
+          : `Terunduh: ${nama}`
+      );
+    } catch (e) {
+      const pesan = String(e?.message || e || "");
+
+      // Pengguna menutup menu bagikan: bukan kesalahan
+      if (!/cancel/i.test(pesan)) {
+        console.error("Unduh dokumen:", e);
+        setGalat(`Gagal membuat file. ${pesan}`);
+      }
+    } finally {
+      setUnduh("");
+    }
+  };
+
+  // Ganti warna / gaya latar setelah dokumen jadi (tanpa memanggil AI lagi)
+  const ubahTampilan = (k, v) => {
+    const baru = { ...nilai, [k]: v };
+    setNilai(baru);
+
+    if (dataAI && jenis) {
+      setDok(bangunDokumen(jenis.id, baru, dataAI));
+    }
+  };
+
+  const kembali = () => {
+    jalanRef.current += 1;
+    setGalat("");
+    setInfo("");
+
+    if (tahap === "hasil") setTahap("form");
+    else if (tahap === "form") setTahap("pilih");
+    else if (tahap === "memuat") setTahap("form");
+    else onClose();
+  };
+
+  const judulSheet =
+    tahap === "pilih"
+      ? "Buat Dokumen"
+      : tahap === "hasil"
+      ? "Hasil dokumen"
+      : jenis?.nama;
+
+  return createPortal(
+    <div
+      className="dg-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Buat dokumen"
+      onClick={onClose}
+    >
+      <style>{`
+        @keyframes dgFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes dgUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes dgSpin { to { transform: rotate(360deg); } }
+        @keyframes dgBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+
+        .dg-overlay {
+          position: fixed; inset: 0; z-index: 9999;
+          display: flex; align-items: flex-end; justify-content: center;
+          background: rgba(3, 10, 18, 0.72);
+          -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+          animation: dgFade 0.2s ease both;
+        }
+
+        .dg-sheet {
+          width: 100%; max-width: 640px; max-height: 92dvh;
+          display: flex; flex-direction: column;
+          background: linear-gradient(170deg, #0d1d2d, #081420);
+          border: 1px solid rgba(0, 194, 255, 0.18); border-bottom: 0;
+          border-radius: 24px 24px 0 0;
+          box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+          color: #e6eef5; overflow: hidden;
+          animation: dgUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @media (min-width: 768px) {
+          .dg-overlay { align-items: center; }
+          .dg-sheet { border-radius: 24px; border-bottom: 1px solid rgba(0, 194, 255, 0.18); max-height: 86vh; }
+        }
+
+        .dg-bar {
+          display: flex; align-items: center; gap: 10px;
+          padding: 14px 14px 12px 14px;
+          border-bottom: 1px solid rgba(0, 194, 255, 0.12);
+        }
+
+        .dg-title { flex: 1; font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
+
+        .dg-ib {
+          width: 36px; height: 36px; display: grid; place-items: center;
+          border-radius: 12px; border: 1px solid rgba(159, 180, 196, 0.2);
+          background: rgba(255, 255, 255, 0.05); color: #b8cbd9; cursor: pointer;
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+          transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .dg-ib:hover { background: rgba(0, 194, 255, 0.12); border-color: rgba(0, 194, 255, 0.45); color: #7fdcff; }
+
+        .dg-body {
+          flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+          padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+        }
+
+        .dg-sub { margin: 0 0 14px; font-size: 13px; color: #8fa9ba; line-height: 1.5; }
+
+        .dg-jenis {
+          width: 100%; display: flex; align-items: center; gap: 14px;
+          padding: 14px; margin-bottom: 10px; text-align: left;
+          border-radius: 18px; border: 1px solid rgba(0, 194, 255, 0.14);
+          background: linear-gradient(160deg, rgba(26, 52, 80, 0.7), rgba(13, 28, 46, 0.8));
+          color: inherit; font-family: inherit; cursor: pointer;
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+          transition: transform 0.15s ease, border-color 0.2s ease;
+        }
+        .dg-jenis:hover { border-color: rgba(0, 194, 255, 0.45); }
+        .dg-jenis:active { transform: scale(0.985); }
+
+        .dg-jenis-ikon {
+          flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center;
+          border-radius: 14px; color: #04111a;
+          background: linear-gradient(145deg, #3ddcff, #0a9fe0);
+          box-shadow: 0 4px 14px rgba(0, 168, 232, 0.35);
+        }
+        .dg-jenis-isi { flex: 1; min-width: 0; }
+        .dg-jenis-isi strong { display: block; font-size: 15px; font-weight: 700; }
+        .dg-jenis-isi small { display: block; margin-top: 2px; font-size: 12px; color: #8fa9ba; }
+        .dg-jenis > svg:last-child { color: #5f7a8d; flex-shrink: 0; }
+
+        .dg-field { margin-bottom: 14px; }
+        .dg-field label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: #9fb4c4; }
+        .dg-field label i { color: #00c2ff; font-style: normal; }
+
+        .dg-input {
+          width: 100%; box-sizing: border-box; padding: 11px 13px;
+          border-radius: 14px; border: 1px solid rgba(159, 180, 196, 0.22);
+          background: rgba(255, 255, 255, 0.05); color: #e6eef5;
+          font-family: inherit; font-size: 14.5px; line-height: 1.5; outline: none;
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .dg-input::placeholder { color: #5f7a8d; }
+        .dg-input:focus { border-color: rgba(0, 194, 255, 0.6); box-shadow: 0 0 0 3px rgba(0, 194, 255, 0.14); }
+        textarea.dg-input { min-height: 110px; resize: vertical; }
+        select.dg-input option { background: #0d1d2d; color: #e6eef5; }
+
+        .dg-btn {
+          width: 100%; height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+          border: 0; border-radius: 16px; font-family: inherit; font-size: 15px; font-weight: 700;
+          color: #04111a; background: linear-gradient(145deg, #3ddcff, #0a9fe0);
+          box-shadow: 0 8px 22px rgba(0, 168, 232, 0.3); cursor: pointer;
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+          transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+        .dg-btn:active { transform: scale(0.98); }
+        .dg-btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+
+        .dg-btn-ghost {
+          color: #b8cbd9; background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(159, 180, 196, 0.2); box-shadow: none;
+        }
+
+        .dg-row { display: flex; gap: 10px; margin-top: 12px; }
+        .dg-row .dg-btn { flex: 1; }
+
+        .dg-galat {
+          margin: 0 0 12px; padding: 10px 12px; border-radius: 12px;
+          font-size: 13px; line-height: 1.45; color: #ffb4b4;
+          background: rgba(255, 90, 90, 0.1); border: 1px solid rgba(255, 90, 90, 0.3);
+        }
+        .dg-info {
+          margin: 12px 0 0; padding: 10px 12px; border-radius: 12px;
+          font-size: 13px; line-height: 1.45; color: #8fe4ff;
+          background: rgba(0, 194, 255, 0.1); border: 1px solid rgba(0, 194, 255, 0.3);
+        }
+
+        .dg-muat { padding: 44px 10px 36px; text-align: center; }
+        .dg-muat-ring {
+          width: 46px; height: 46px; margin: 0 auto 18px; border-radius: 50%;
+          border: 3px solid rgba(0, 194, 255, 0.2); border-top-color: #00c2ff;
+          animation: dgSpin 0.9s linear infinite;
+        }
+        .dg-muat strong { display: block; font-size: 15px; }
+        .dg-muat small { display: block; margin-top: 6px; font-size: 12.5px; color: #8fa9ba; }
+        .dg-muat-bar { width: 160px; height: 4px; margin: 18px auto 0; overflow: hidden; border-radius: 99px; background: rgba(159, 180, 196, 0.18); }
+        .dg-muat-bar span { display: block; width: 40%; height: 100%; border-radius: 99px; background: #00c2ff; animation: dgBar 1.3s ease-in-out infinite; }
+
+        .dg-kertas {
+          padding: 18px 16px; margin-bottom: 14px; border-radius: 14px;
+          background: #fff; color: #1b1b1b; font-family: Calibri, Arial, sans-serif;
+          font-size: 12px; line-height: 1.5; max-height: 46vh; overflow-y: auto;
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); word-break: break-word;
+        }
+        .dg-kertas.serif { font-family: "Times New Roman", Times, serif; }
+        .dg-kertas p { margin: 0 0 6px; }
+        .dg-k-nama { font-size: 20px; font-weight: 800; color: var(--aksen); }
+        .dg-k-kontak { font-size: 10.5px; color: #666; margin-bottom: 4px; }
+        .dg-k-h { margin-top: 10px; padding-bottom: 2px; border-bottom: 1.5px solid var(--aksen); font-size: 11px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: var(--aksen); }
+        .dg-k-h2 { text-align: center; font-weight: 800; font-size: 13px; margin-top: 4px; color: var(--aksen); }
+        .dg-k-sub { font-weight: 700; margin: 8px 0 3px; }
+        .dg-k-li { position: relative; padding-left: 14px; }
+        .dg-k-li::before { content: "\\2022"; position: absolute; left: 3px; }
+        .dg-k-kv { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; }
+        .dg-k-kv em { color: #666; white-space: nowrap; }
+        .dg-k-cover { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 36px 0; text-align: center; }
+        .dg-k-cover strong { font-size: 15px; margin-bottom: 18px; color: var(--aksen); }
+        .dg-k-pb { margin: 14px 0; border: 0; border-top: 1px dashed #bbb; }
+
+        .dg-slides { display: grid; gap: 10px; margin-bottom: 14px; max-height: 46vh; overflow-y: auto; }
+        .dg-slide {
+          position: relative; padding: 14px 16px; border-radius: 12px;
+          background: #0b1b2b; border: 1px solid rgba(0, 194, 255, 0.2); border-left: 4px solid #00c2ff;
+        }
+        .dg-slide b { display: block; font-size: 14px; margin-bottom: 6px; }
+        .dg-slide ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: #cfe0ec; line-height: 1.55; }
+        .dg-slide em { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: #7f9bb0; font-style: normal; }
+        .dg-slide-judul { padding: 22px 16px; background: #081420; }
+        .dg-slide-judul strong { display: block; font-size: 17px; }
+        .dg-slide-judul span { display: block; margin-top: 6px; font-size: 12.5px; color: #2bd6ff; }
+
+        .dg-warna { display: flex; flex-wrap: wrap; gap: 10px; }
+        .dg-warna-btn {
+          position: relative; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+          border: 2px solid rgba(255, 255, 255, 0.18); cursor: pointer;
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+          transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .dg-warna-btn:active { transform: scale(0.9); }
+        .dg-warna-btn.aktif {
+          border-color: #fff; transform: scale(1.08);
+          box-shadow: 0 0 0 3px rgba(0, 194, 255, 0.45);
+        }
+        .dg-warna-kustom {
+          display: grid; place-items: center; overflow: hidden;
+          background: conic-gradient(#f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #f43f5e);
+        }
+        .dg-warna-kustom span { font-size: 18px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); pointer-events: none; }
+        .dg-warna-kustom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+        .dg-ganti { margin-bottom: 14px; }
+        .dg-ganti .dg-field { margin-bottom: 12px; }
+
+        .dg-unduh-judul { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: #9fb4c4; }
+
+        .dg-spin-kecil { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(4, 17, 26, 0.25); border-top-color: #04111a; animation: dgSpin 0.8s linear infinite; }
+
+        @media (prefers-reduced-motion: reduce) {
+          .dg-overlay, .dg-sheet { animation-duration: 0.01ms !important; }
+        }
+      `}</style>
+
+      <div className="dg-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="dg-bar">
+          {tahap !== "pilih" && (
+            <button type="button" className="dg-ib" onClick={kembali} aria-label="Kembali">
+              <FiArrowLeft size={17} />
+            </button>
+          )}
+
+          <div className="dg-title">{judulSheet}</div>
+
+          <button type="button" className="dg-ib" onClick={onClose} aria-label="Tutup">
+            <FiX size={18} />
+          </button>
+        </div>
+
+        <div className="dg-body">
+          {/* ---------- PILIH JENIS ---------- */}
+          {tahap === "pilih" && (
+            <>
+              <p className="dg-sub">
+                Pilih jenis dokumen. AI.Ind menyusun isinya, kamu tinggal unduh.
+              </p>
+
+              {JENIS.map((j) => {
+                const Ikon = j.ikon;
+
+                return (
+                  <button
+                    type="button"
+                    key={j.id}
+                    className="dg-jenis"
+                    onClick={() => pilihJenis(j)}
+                  >
+                    <span className="dg-jenis-ikon"><Ikon size={21} /></span>
+                    <span className="dg-jenis-isi">
+                      <strong>{j.nama}</strong>
+                      <small>
+                        {j.ket} · {j.format.map((f) => NAMA_FORMAT[f]).join(" & ")}
+                      </small>
+                    </span>
+                    <FiChevronRight size={18} />
+                  </button>
+                );
+              })}
+            </>
+          )}
+
+          {/* ---------- FORM ---------- */}
+          {tahap === "form" && jenis && (
+            <>
+              {galat && <div className="dg-galat" role="alert">{galat}</div>}
+
+              {jenis.isian.map((i) => (
+                <div className="dg-field" key={i.k}>
+                  <label htmlFor={`dg-${i.k}`}>
+                    {i.label} {i.wajib && <i>*</i>}
+                  </label>
+
+                  {i.tipe === "area" ? (
+                    <textarea
+                      id={`dg-${i.k}`}
+                      className="dg-input"
+                      value={nilai[i.k] || ""}
+                      placeholder={i.placeholder}
+                      onChange={(e) => ubah(i.k, e.target.value)}
+                    />
+                  ) : i.tipe === "warna" ? (
+                    <PilihWarna
+                      nilai={nilai[i.k] || i.awal}
+                      onUbah={(v) => ubah(i.k, v)}
+                    />
+                  ) : i.tipe === "pilih" ? (
+                    <select
+                      id={`dg-${i.k}`}
+                      className="dg-input"
+                      value={nilai[i.k] || i.awal}
+                      onChange={(e) => ubah(i.k, e.target.value)}
+                    >
+                      {i.pilihan.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id={`dg-${i.k}`}
+                      className="dg-input"
+                      type="text"
+                      value={nilai[i.k] || ""}
+                      placeholder={i.placeholder}
+                      onChange={(e) => ubah(i.k, e.target.value)}
+                    />
+                  )}
+                </div>
+              ))}
+
+              <button
+                type="button"
+                className="dg-btn"
+                disabled={!lengkap}
+                onClick={buatDenganAI}
+              >
+                Buat dengan AI
+              </button>
+            </>
+          )}
+
+          {/* ---------- MEMUAT ---------- */}
+          {tahap === "memuat" && (
+            <div className="dg-muat">
+              <div className="dg-muat-ring" />
+              <strong>AI.Ind sedang menyusun dokumenmu</strong>
+              <small>Biasanya 10 sampai 40 detik. Jangan tutup layar ini.</small>
+              <div className="dg-muat-bar"><span /></div>
+            </div>
+          )}
+
+          {/* ---------- HASIL ---------- */}
+          {tahap === "hasil" && dok && jenis && (
+            <>
+              {galat && <div className="dg-galat" role="alert">{galat}</div>}
+
+              <Pratinjau dok={dok} />
+
+              <div className="dg-ganti">
+                {jenis.isian
+                  .filter((i) => i.tipe === "warna" || i.k === "tema")
+                  .map((i) => (
+                    <div className="dg-field" key={i.k}>
+                      <label>{i.k === "warna" ? "Ganti warna" : "Gaya latar"}</label>
+
+                      {i.tipe === "warna" ? (
+                        <PilihWarna
+                          nilai={nilai[i.k] || i.awal}
+                          onUbah={(v) => ubahTampilan(i.k, v)}
+                        />
+                      ) : (
+                        <select
+                          className="dg-input"
+                          value={nilai[i.k] || i.awal}
+                          onChange={(e) => ubahTampilan(i.k, e.target.value)}
+                        >
+                          {i.pilihan.map((p) => (
+                            <option key={p} value={p}>{p}</option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+                  ))}
+              </div>
+
+              <p className="dg-unduh-judul">Unduh sebagai</p>
+
+              <div className="dg-row" style={{ marginTop: 0 }}>
+                {jenis.format.map((f) => (
+                  <button
+                    type="button"
+                    key={f}
+                    className="dg-btn"
+                    disabled={!!unduh}
+                    onClick={() => unduhFile(f)}
+                  >
+                    {unduh === f ? <span className="dg-spin-kecil" /> : <FiDownload size={17} />}
+                    {NAMA_FORMAT[f]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="dg-row">
+                <button
+                  type="button"
+                  className="dg-btn dg-btn-ghost"
+                  onClick={buatDenganAI}
+                  disabled={!!unduh}
+                >
+                  <FiRefreshCw size={16} /> Buat ulang
+                </button>
+              </div>
+
+              {info && <div className="dg-info">{info}</div>}
+            </>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+export default DocumentGenerator;
