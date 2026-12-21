@@ -23,7 +23,6 @@ import Sidebar from "../components/Sidebar";
 import Welcome from "../components/Welcome";
 import VideoGenerator from "../components/VideoGenerator";
 
-import DocumentGenerator from "../components/DocumentGenerator";
 
 // ==========================================
 // ADMOB
@@ -79,7 +78,6 @@ function Home() {
   // ==========================================
   const [message, setMessage] = useState("");
   const [videoGeneratorTerbuka, setVideoGeneratorTerbuka] = useState(false);
-  const [dokumenTerbuka, setDokumenTerbuka] = useState(false);
   const [messages, setMessages] = useState([]);
   const [selectedImage, setSelectedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -897,7 +895,7 @@ function Home() {
       behavior: "smooth",
       block: "end",
     });
-  }, [messages, loading]);
+  }, [messages.length, loading]);
 
   // ==========================================
   // TOMBOL PANAH SCROLL KE BAWAH
@@ -1100,6 +1098,16 @@ function Home() {
         ...chat,
 
         messages: chat.messages.map((msg) => {
+          if (tanpaGambar && msg?.dokumen?.nilai?.foto) {
+            return {
+              ...msg,
+              dokumen: {
+                ...msg.dokumen,
+                nilai: { ...msg.dokumen.nilai, foto: "" },
+              },
+            };
+          }
+
           if (!msg || !msg.image) return msg;
 
           if (
@@ -1756,6 +1764,72 @@ function Home() {
     }
 
     await jalankanPermintaan(historyId, payload);
+  };
+
+  // ==========================================
+  // DOKUMEN DI DALAM CHAT (tanpa modal)
+  // ==========================================
+
+  const bukaDokumen = () => {
+    if (!activeHistoryIdRef.current) {
+      activeHistoryIdRef.current = buatIdPesan("local");
+    }
+
+    const historyId = activeHistoryIdRef.current;
+
+    setMessages((prev) => {
+      const terakhir = prev[prev.length - 1];
+
+      // Jangan menumpuk kartu kosong
+      if (terakhir?.dokumen && !terakhir.dokumen.data) return prev;
+
+      return [
+        ...prev,
+        {
+          id: buatIdPesan("dokumen"),
+          role: "assistant",
+          content: "",
+          dokumen: { historyId: String(historyId) },
+        },
+      ];
+    });
+  };
+
+  // Simpan isi kartu dokumen ke percakapan asalnya,
+  // walaupun pengguna sudah pindah ke chat lain.
+  const simpanDokumen = (idPesan, dokumen, ringkas) => {
+    const perbarui = (daftar) => {
+      const i = daftar.findIndex((m) => m.id === idPesan);
+      if (i < 0) return daftar;
+
+      const baru = [...daftar];
+      baru[i] = { ...baru[i], dokumen };
+
+      // Catat permintaan pengguna di atas kartu
+      if (ringkas) {
+        const idUser = `${idPesan}_user`;
+        const pesan = { id: idUser, role: "user", content: ringkas };
+        const u = baru.findIndex((m) => m.id === idUser);
+
+        if (u >= 0) baru[u] = pesan;
+        else baru.splice(i, 0, pesan);
+      }
+
+      return baru;
+    };
+
+    if (String(activeHistoryIdRef.current) === String(dokumen.historyId)) {
+      setMessages(perbarui);
+      return;
+    }
+
+    setHistory((prev) =>
+      prev.map((chat) =>
+        String(chat.id) === String(dokumen.historyId)
+          ? { ...chat, messages: perbarui(chat.messages), updatedAt: Date.now() }
+          : chat
+      )
+    );
   };
 
   // ==========================================
@@ -2743,6 +2817,7 @@ function Home() {
                         messages={messages}
                         loading={false}
                         chatEndRef={chatEndRef}
+                        onSimpanDokumen={simpanDokumen}
                       />
                     )}
 
@@ -2806,7 +2881,7 @@ function Home() {
                   imagePreview={imagePreview}
                   hapusGambar={hapusGambar}
                   onBuatVideo={() => setVideoGeneratorTerbuka(true)}
-                  onBuatDokumen={() => setDokumenTerbuka(true)}
+                  onBuatDokumen={bukaDokumen}
                 />
               </div>
 
@@ -2825,10 +2900,6 @@ function Home() {
         onClose={() => setVideoGeneratorTerbuka(false)}
       />
 
-      <DocumentGenerator
-        show={dokumenTerbuka}
-        onClose={() => setDokumenTerbuka(false)}
-      />
     </>
   );
 }

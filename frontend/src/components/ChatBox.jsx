@@ -1,8 +1,9 @@
 import Welcome from "./Welcome";
 import ChatMessage from "./ChatMessage";
 import Typing from "./Typing";
+import DocumentGenerator from "./DocumentGenerator";
 
-function ChatBox({ messages, loading, chatEndRef }) {
+function ChatBox({ messages, loading, chatEndRef, onSimpanDokumen }) {
   return (
     <div
       style={{
@@ -34,12 +35,21 @@ function ChatBox({ messages, loading, chatEndRef }) {
         touchAction: "pan-y",
       }}
     >
-      {messages.map((msg, index) => (
-        <ChatMessage
-          key={index}
-          msg={msg}
-        />
-      ))}
+      {messages.map((msg, index) =>
+        msg.dokumen ? (
+          <DocumentGenerator
+            key={msg.id}
+            id={msg.id}
+            arsip={msg.dokumen}
+            onSimpan={onSimpanDokumen}
+          />
+        ) : (
+          <ChatMessage
+            key={index}
+            msg={msg}
+          />
+        )
+      )}
 
       {loading && <Typing />}
 

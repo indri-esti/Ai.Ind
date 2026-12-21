@@ -166,9 +166,9 @@ export const bangunDokumen = (jenis, f, d) => {
   const data = d && typeof d === "object" ? d : {};
 
   // Warna pilihan pengguna (CV/presentasi biru, surat/makalah hitam formal)
-  const warna = normWarna(
+  const warna = jenis === "surat" && f.desain === "Tanpa desain" ? WARNA_FORMAL : normWarna(
     f.warna,
-    jenis === "cv" || jenis === "ppt" ? WARNA_AWAL : WARNA_FORMAL
+    jenis === "surat" && f.desain === "Tanpa desain" ? WARNA_FORMAL : WARNA_AWAL
   );
   const tema = f.tema === "terang" ? "terang" : "gelap";
 
@@ -246,7 +246,7 @@ export const bangunDokumen = (jenis, f, d) => {
     const tgl = tanggalIndonesia();
     const blok = [];
 
-    blok.push({ t: "kop", nama: str(f.nama), ket: `Pelamar ${str(f.posisi)}` });
+    if (f.desain !== "Tanpa desain") blok.push({ t: "kop", nama: str(f.nama), ket: `Pelamar ${str(f.posisi)}` });
     blok.push({ t: "right", text: kota ? `${kota}, ${tgl}` : tgl });
     blok.push({ t: "sp", n: 3 });
     blok.push({ t: "p", text: `Perihal: Lamaran Pekerjaan sebagai ${str(f.posisi)}` });

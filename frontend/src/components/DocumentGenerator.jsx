@@ -24,7 +24,6 @@ import {
   simpanFile,
   campur,
   WARNA_AWAL,
-  WARNA_FORMAL,
 } from "../utils/dokumen";
 
 // =========================================================
@@ -188,7 +187,8 @@ const JENIS = [
         placeholder:
           "Pendidikan terakhir, pengalaman, keahlian, alasan tertarik.",
       },
-      { k: "warna", label: "Warna nama (opsional)", tipe: "warna", awal: WARNA_FORMAL },
+      { k: "desain", label: "Desain surat", tipe: "pilih", pilihan: ["Pakai desain", "Tanpa desain"], awal: "Pakai desain" },
+      { k: "warna", label: "Warna nama (opsional)", tipe: "warna", awal: WARNA_AWAL },
     ],
   },
   {
@@ -258,7 +258,7 @@ const JENIS = [
         placeholder:
           "Satu sumber per baris. Kosongkan kalau belum ada, AI tidak akan mengarang sumber.",
       },
-      { k: "warna", label: "Warna judul (opsional)", tipe: "warna", awal: WARNA_FORMAL },
+      { k: "warna", label: "Warna judul (opsional)", tipe: "warna", awal: WARNA_AWAL },
     ],
   },
 ];
@@ -953,10 +953,10 @@ function DocumentGenerator({ show, onClose }) {
 
               <div className="dg-ganti">
                 {jenis.isian
-                  .filter((i) => i.tipe === "warna" || i.tipe === "foto" || i.k === "tema")
+                  .filter((i) => i.tipe === "warna" || i.tipe === "foto" || i.k === "tema" || i.k === "desain")
                   .map((i) => (
                     <div className="dg-field" key={i.k}>
-                      <label>{i.k === "warna" ? "Ganti warna" : i.k === "foto" ? "Foto CV" : "Gaya latar"}</label>
+                      <label>{i.k === "warna" ? "Ganti warna" : i.k === "foto" ? "Foto CV" : i.k === "desain" ? "Desain surat" : "Gaya latar"}</label>
 
                       {i.tipe === "foto" ? (
                         <PilihFoto nilai={nilai[i.k]} onUbah={(v) => ubahTampilan(i.k, v)} />
