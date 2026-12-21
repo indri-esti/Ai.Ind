@@ -1,7 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import {
-  FiX,
   FiUser,
   FiMail,
   FiMonitor,
@@ -404,49 +402,41 @@ function Pratinjau({ dok }) {
 // =========================================================
 // KOMPONEN UTAMA
 // =========================================================
-function DocumentGenerator({ show, onClose }) {
-  const [tahap, setTahap] = useState("pilih"); // pilih | form | memuat | hasil
-  const [jenis, setJenis] = useState(null);
-  const [nilai, setNilai] = useState({});
-  const [dok, setDok] = useState(null);
-  const [dataAI, setDataAI] = useState(null);
+function DocumentGenerator({ id, arsip, onSimpan }) {
+  // Pulihkan kartu yang sudah pernah jadi (dari riwayat chat)
+  const pulih = (() => {
+    try {
+      if (!arsip?.data || !arsip?.jenisId) return null;
+      const j = JENIS.find((x) => x.id === arsip.jenisId);
+      if (!j) return null;
+      const n = { ...awalIsian(j), ...(arsip.nilai || {}) };
+      return { j, n, d: arsip.data, h: bangunDokumen(j.id, n, arsip.data) };
+    } catch (e) {
+      return null;
+    }
+  })();
+
+  const [tahap, setTahap] = useState(pulih ? "hasil" : "pilih"); // pilih | form | memuat | hasil
+  const [jenis, setJenis] = useState(pulih ? pulih.j : null);
+  const [nilai, setNilai] = useState(pulih ? pulih.n : {});
+  const [dok, setDok] = useState(pulih ? pulih.h : null);
+  const [dataAI, setDataAI] = useState(pulih ? pulih.d : null);
   const [galat, setGalat] = useState("");
   const [info, setInfo] = useState("");
   const [unduh, setUnduh] = useState("");
   const jalanRef = useRef(0);
+  const simpanRef = useRef(onSimpan);
+  simpanRef.current = onSimpan;
 
-  // Kunci scroll halaman + tutup dengan Escape
-  useEffect(() => {
-    if (!show) return;
-
-    const lama = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const esc = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", esc);
-
-    return () => {
-      document.body.style.overflow = lama;
-      window.removeEventListener("keydown", esc);
-    };
-  }, [show, onClose]);
-
-  // Setiap dibuka mulai dari awal
-  useEffect(() => {
-    if (show) {
-      setTahap("pilih");
-      setJenis(null);
-      setDok(null);
-      setGalat("");
-      setInfo("");
-    } else {
-      jalanRef.current += 1; // batalkan permintaan yang masih jalan
-    }
-  }, [show]);
-
-  if (!show) return null;
+  // Simpan isi kartu ke percakapan asalnya
+  const simpanKartu = (j, n, d, ringkas) => {
+    if (typeof simpanRef.current !== "function" || !arsip) return;
+    simpanRef.current(
+      id,
+      { historyId: arsip.historyId, jenisId: j.id, nilai: n, data: d },
+      ringkas
+    );
+  };
 
   const pilihJenis = (j) => {
     setJenis(j);
@@ -521,6 +511,14 @@ function DocumentGenerator({ show, onClose }) {
 
       setDok(hasil);
       setTahap("hasil");
+
+      const judulDok = nilai.nama || nilai.topik || nilai.judul || "";
+      simpanKartu(
+        jenis,
+        nilai,
+        data,
+        `Buat ${jenis.nama}${judulDok ? `: ${judulDok}` : ""}`
+      );
     } catch (e) {
       if (jalanRef.current !== giliran) return;
 
@@ -583,6 +581,7 @@ function DocumentGenerator({ show, onClose }) {
 
     if (dataAI && jenis) {
       setDok(bangunDokumen(jenis.id, baru, dataAI));
+      simpanKartu(jenis, baru, dataAI);
     }
   };
 
@@ -594,7 +593,6 @@ function DocumentGenerator({ show, onClose }) {
     if (tahap === "hasil") setTahap("form");
     else if (tahap === "form") setTahap("pilih");
     else if (tahap === "memuat") setTahap("form");
-    else onClose();
   };
 
   const judulSheet =
@@ -604,42 +602,24 @@ function DocumentGenerator({ show, onClose }) {
       ? "Hasil dokumen"
       : jenis?.nama;
 
-  return createPortal(
-    <div
-      className="dg-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Buat dokumen"
-      onClick={onClose}
-    >
+  return (
+    <div className="dg-inline-wrap">
       <style>{`
         @keyframes dgFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes dgUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes dgSpin { to { transform: rotate(360deg); } }
         @keyframes dgBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
 
-        .dg-overlay {
-          position: fixed; inset: 0; z-index: 9999;
-          display: flex; align-items: flex-end; justify-content: center;
-          background: rgba(3, 10, 18, 0.72);
-          -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-          animation: dgFade 0.2s ease both;
-        }
+        .dg-inline-wrap { width: 100%; display: flex; justify-content: flex-start; animation: dgFade 0.2s ease both; }
 
         .dg-sheet {
-          width: 100%; max-width: 640px; max-height: 92dvh;
+          width: 100%; max-width: 640px;
           display: flex; flex-direction: column;
           background: linear-gradient(170deg, #0d1d2d, #081420);
-          border: 1px solid rgba(0, 194, 255, 0.18); border-bottom: 0;
-          border-radius: 24px 24px 0 0;
-          box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+          border: 1px solid rgba(0, 194, 255, 0.18);
+          border-radius: 20px;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
           color: #e6eef5; overflow: hidden;
-          animation: dgUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-
-        @media (min-width: 768px) {
-          .dg-overlay { align-items: center; }
-          .dg-sheet { border-radius: 24px; border-bottom: 1px solid rgba(0, 194, 255, 0.18); max-height: 86vh; }
         }
 
         .dg-bar {
@@ -822,11 +802,11 @@ function DocumentGenerator({ show, onClose }) {
         .dg-spin-kecil { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(4, 17, 26, 0.25); border-top-color: #04111a; animation: dgSpin 0.8s linear infinite; }
 
         @media (prefers-reduced-motion: reduce) {
-          .dg-overlay, .dg-sheet { animation-duration: 0.01ms !important; }
+          .dg-inline-wrap { animation-duration: 0.01ms !important; }
         }
       `}</style>
 
-      <div className="dg-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="dg-sheet">
         <div className="dg-bar">
           {tahap !== "pilih" && (
             <button type="button" className="dg-ib" onClick={kembali} aria-label="Kembali">
@@ -835,10 +815,6 @@ function DocumentGenerator({ show, onClose }) {
           )}
 
           <div className="dg-title">{judulSheet}</div>
-
-          <button type="button" className="dg-ib" onClick={onClose} aria-label="Tutup">
-            <FiX size={18} />
-          </button>
         </div>
 
         <div className="dg-body">
@@ -1013,8 +989,7 @@ function DocumentGenerator({ show, onClose }) {
           )}
         </div>
       </div>
-    </div>,
-    document.body
+    </div>
   );
 }
 
