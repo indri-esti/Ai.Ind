@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 
+// Ganti USERNAME dengan username Saweria kamu
+const SAWERIA_URL = "https://saweria.co/indridev";
+
 // Baca user dari localStorage (sama seperti Sidebar)
 function readStoredUser() {
   try {
@@ -344,6 +347,35 @@ function Header({
             animation: hdInSide 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
           }
 
+          .hd-donate {
+            flex-shrink: 0;
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            height: 34px;
+            padding: 0 14px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            text-decoration: none;
+            color: #ffe2a8;
+            background: rgba(255, 184, 64, 0.1);
+            border: 1px solid rgba(255, 184, 64, 0.35);
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.2s ease, background 0.2s ease;
+          }
+
+          .hd-donate:hover { background: rgba(255, 184, 64, 0.18); }
+
+          .hd-donate:active { transform: scale(0.94); }
+
+          .hd-donate:focus-visible {
+            outline: 2px solid #ffc861;
+            outline-offset: 2px;
+          }
+
           .hd-status {
             flex-shrink: 0;
             display: inline-flex;
@@ -504,6 +536,14 @@ function Header({
 
             .hd-status { display: none; }
 
+            .hd-donate {
+              width: 40px;
+              height: 40px;
+              padding: 0;
+            }
+
+            .hd-donate-text { display: none; }
+
             .hd-profile {
               max-width: none;
               height: auto;
@@ -583,6 +623,30 @@ function Header({
             <span className="hd-status-dot" />
             <span>Siap membantu</span>
           </div>
+
+          <a
+            className="hd-donate"
+            href={SAWERIA_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Dukung Ai.Ind lewat Saweria"
+            title="Dukung Ai.Ind"
+          >
+            <svg
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 20s-7-4.4-9-9c-1.2-3 .8-6.5 4.2-6.5 2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.4 3.5 4.2 6.5-2 4.6-9 9-9 9z" />
+            </svg>
+            <span className="hd-donate-text">Dukung</span>
+          </a>
 
           <button
             type="button"
