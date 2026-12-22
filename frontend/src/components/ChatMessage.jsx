@@ -899,14 +899,44 @@ function PemutarSuara({
 // Muncul saat tombol Dengar ditekan, bergerak selama suara
 // berbunyi, dan diam saat dijeda atau masih menyiapkan.
 // =========================================================
-function RobotSuara({ bicara }) {
+// Tebak ekspresi dari isi pesan (kata kunci). Urutan menentukan prioritas.
+const tebakEkspresi = (teks) => {
+  const t = String(teks || "").toLowerCase();
+  if (/\b(maaf|sedih|duka|kecewa|sakit|menangis|gagal|sayangnya|sorry)\b|😢|😭|🙏/.test(t))
+    return "sedih";
+  if (/\b(wow|wah|astaga|ternyata|luar biasa|menakjubkan|kaget)\b|😮|😲/.test(t))
+    return "kaget";
+  if (/\b(selamat|senang|bagus|keren|hebat|mantap|halo|hai|terima kasih|semangat|haha|wkwk)\b|😊|😄|🎉/.test(t))
+    return "senang";
+  if (/\?/.test(t)) return "tanya";
+  return "biasa";
+};
+
+// Bentuk mulut: diam, lalu urutan bentuk saat bicara.
+// Semua bentuk memakai susunan titik yang sama supaya berubahnya lentur.
+const mulut = (l, atas, bawah, y = 33) =>
+  `M${24 - l} ${y} Q24 ${y + atas} ${24 + l} ${y} Q24 ${y + bawah} ${24 - l} ${y} Z`;
+
+const MULUT = {
+  biasa: [mulut(5, 1, 2), mulut(5, 0, 6), mulut(3.5, -2, 5), mulut(6, 1, 3)],
+  senang: [mulut(6, 2, 5), mulut(7, 1, 9), mulut(5, 0, 6), mulut(7, 2, 6)],
+  sedih: [mulut(4.5, -4, -3, 35), mulut(4, -5, 0, 35), mulut(3, -3, 1, 35), mulut(5, -4, -1, 35)],
+  kaget: [mulut(2.5, -4, 4), mulut(3.5, -5, 6), mulut(2, -3, 3), mulut(3, -5, 5)],
+  tanya: [mulut(3.5, 0, 1.5), mulut(3, -2, 4), mulut(4.5, 0, 3), mulut(2.5, -3, 3)],
+  nyanyi: [mulut(4, -1, 4), mulut(3, -6, 7), mulut(6, 0, 7), mulut(3.5, -4, 5)],
+};
+
+function RobotSuara({ bicara, ekspresi }) {
+  const [diam, ...gerak] = MULUT[ekspresi] || MULUT.biasa;
+  const tertawa = ekspresi === "senang" || ekspresi === "nyanyi";
+
   return (
     <div
-      className={`cm-robot ${bicara ? "bicara" : ""}`}
+      className={`cm-robot ${ekspresi} ${bicara ? "bicara" : ""}`}
       role="img"
-      aria-label={bicara ? "Robot AI.Ind sedang berbicara" : "Robot AI.Ind"}
+      aria-label={`Robot AI.Ind, ekspresi ${ekspresi}`}
     >
-      <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
         <defs>
           <linearGradient id="cmRobotWarna" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#7eeaff" />
@@ -915,32 +945,66 @@ function RobotSuara({ bicara }) {
         </defs>
 
         <g className="rb-kepala">
-          <path d="M24 12V7" stroke="#2bd6ff" strokeWidth="2" strokeLinecap="round" />
-          <circle className="rb-lampu" cx="24" cy="6" r="2.5" fill="#7ff0ff" />
-          <rect x="2" y="22" width="4" height="11" rx="2" fill="#12b4ee" />
-          <rect x="42" y="22" width="4" height="11" rx="2" fill="#12b4ee" />
+          <path d="M24 10V6" stroke="#2bd6ff" strokeWidth="2" strokeLinecap="round" />
+          <circle className="rb-lampu" cx="24" cy="5" r="2.5" fill="#7ff0ff" />
+          <rect x="1.5" y="20" width="4" height="11" rx="2" fill="#12b4ee" />
+          <rect x="42.5" y="20" width="4" height="11" rx="2" fill="#12b4ee" />
 
           {/* kepala dan layar wajah */}
-          <rect x="6" y="12" width="36" height="31" rx="13" fill="url(#cmRobotWarna)" />
-          <rect x="10" y="17" width="28" height="21" rx="9" fill="#06172a" />
+          <rect x="5" y="10" width="38" height="35" rx="14" fill="url(#cmRobotWarna)" />
+          <rect x="9" y="15" width="30" height="26" rx="10" fill="#06172a" />
 
-          <rect className="rb-mata" x="16" y="22" width="4.5" height="6" rx="2.25" fill="#5ce6ff" />
-          <rect className="rb-mata" x="27.5" y="22" width="4.5" height="6" rx="2.25" fill="#5ce6ff" />
-
-          {/* mulut berupa gelombang suara */}
-          {[18, 21, 24, 27, 30].map((x, i) => (
-            <rect
-              key={x}
-              className="rb-gel"
-              x={x - 0.8}
-              y="31.5"
-              width="1.6"
-              height="2"
-              rx="0.8"
-              fill="#5ce6ff"
-              style={{ animationDelay: `${i * -0.17}s` }}
+          {/* mata */}
+          {tertawa ? (
+            <path
+              d="M14.5 25 Q17.5 20 20.5 25 M27.5 25 Q30.5 20 33.5 25"
+              fill="none"
+              stroke="#5ce6ff"
+              strokeWidth="2.4"
+              strokeLinecap="round"
             />
-          ))}
+          ) : (
+            <g fill="#5ce6ff">
+              <ellipse className="rb-mata" cx="17.5" cy="23.5" rx="2.4" ry={ekspresi === "kaget" ? 4 : 3} />
+              <ellipse className="rb-mata" cx="30.5" cy="23.5" rx="2.4" ry={ekspresi === "kaget" ? 4 : ekspresi === "tanya" ? 2 : 3} />
+            </g>
+          )}
+
+          {/* alis */}
+          <g stroke="#5ce6ff" strokeWidth="1.4" strokeLinecap="round" fill="none">
+            {ekspresi === "sedih" && <path d="M14 20 L20 17.5 M28 17.5 L34 20" />}
+            {ekspresi === "kaget" && <path d="M14.5 18 Q17.5 16 20.5 18 M27.5 18 Q30.5 16 33.5 18" />}
+            {ekspresi === "tanya" && <path d="M14.5 18.5 H20 M27.5 19 L33.5 16.5" />}
+          </g>
+
+          {/* pipi merona saat senang */}
+          {tertawa && (
+            <g fill="#ff8fc7" opacity="0.6">
+              <circle cx="13" cy="31" r="2" />
+              <circle cx="35" cy="31" r="2" />
+            </g>
+          )}
+
+          {/* mulut lentur */}
+          <path
+            d={diam}
+            fill="#0e5f8c"
+            stroke="#5ce6ff"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          >
+            {bicara && (
+              <animate
+                attributeName="d"
+                dur={ekspresi === "sedih" ? "1.8s" : "1.2s"}
+                repeatCount="indefinite"
+                calcMode="spline"
+                keyTimes="0;0.25;0.5;0.75;1"
+                keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"
+                values={[diam, ...gerak, diam].join(";")}
+              />
+            )}
+          </path>
         </g>
       </svg>
     </div>
@@ -2592,8 +2656,8 @@ function ChatMessage({ msg }) {
             flex-shrink: 0;
             display: grid;
             place-items: center;
-            width: 46px;
-            height: 46px;
+            width: 50px;
+            height: 50px;
             margin-top: 10px;
             animation: cmFadeUp 0.3s ease both;
           }
@@ -2607,7 +2671,7 @@ function ChatMessage({ msg }) {
             filter: drop-shadow(0 0 7px rgba(0, 194, 255, 0.55));
           }
 
-          .rb-mata, .rb-gel, .rb-lampu {
+          .rb-mata, .rb-lampu {
             transform-box: fill-box;
             transform-origin: center;
           }
@@ -2615,7 +2679,6 @@ function ChatMessage({ msg }) {
           .rb-mata { animation: rbKedip 4s infinite; }
 
           .cm-robot.bicara .rb-kepala { animation: rbAyun 2.4s ease-in-out infinite; }
-          .cm-robot.bicara .rb-gel { animation: rbGel 0.7s ease-in-out infinite; }
           .cm-robot.bicara .rb-lampu { animation: rbLampu 1s ease-in-out infinite; }
 
           @keyframes rbKedip {
@@ -2628,11 +2691,6 @@ function ChatMessage({ msg }) {
             50% { transform: translateY(-1.5px); }
           }
 
-          @keyframes rbGel {
-            0%, 100% { transform: scaleY(0.8); }
-            50% { transform: scaleY(2.6); }
-          }
-
           @keyframes rbLampu {
             0%, 100% { opacity: 0.5; }
             50% { opacity: 1; }
@@ -2640,7 +2698,7 @@ function ChatMessage({ msg }) {
 
           @media (prefers-reduced-motion: reduce) {
             .cm-robot, .cm-robot .rb-kepala, .cm-robot .rb-mata,
-            .cm-robot .rb-gel, .cm-robot .rb-lampu { animation: none !important; }
+            .cm-robot .rb-lampu { animation: none !important; }
           }
         `}
       </style>
@@ -2749,6 +2807,7 @@ function ChatMessage({ msg }) {
             <div className="cm-suara-baris">
               <RobotSuara
                 bicara={speaking && pemutar.main && !pemutar.menyiapkan}
+                ekspresi={modeSuara === "nyanyi" ? "nyanyi" : tebakEkspresi(content)}
               />
 
               <PemutarSuara
