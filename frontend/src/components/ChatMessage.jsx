@@ -894,6 +894,51 @@ function PemutarSuara({
   );
 }
 
+// =========================================================
+// ROBOT AI.Ind
+// Muncul saat tombol Dengar ditekan, bergerak selama suara
+// berbunyi, dan diam saat dijeda atau masih menyiapkan.
+// =========================================================
+function RobotSuara({ bicara }) {
+  return (
+    <div
+      className={`cm-robot ${bicara ? "bicara" : ""}`}
+      role="img"
+      aria-label={bicara ? "Robot AI.Ind sedang berbicara" : "Robot AI.Ind"}
+    >
+      <svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">
+        <defs>
+          <linearGradient id="cmRobotWarna" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#4fe0ff" />
+            <stop offset="1" stopColor="#0a8fd6" />
+          </linearGradient>
+        </defs>
+
+        {/* badan */}
+        <path d="M22 60 L25 50 H39 L42 60 Z" fill="url(#cmRobotWarna)" />
+
+        <g className="rb-kepala">
+          {/* antena */}
+          <rect x="30.5" y="8" width="3" height="10" rx="1.5" fill="#1aa9e6" />
+          <circle className="rb-lampu" cx="32" cy="8" r="3.5" fill="#7ff0ff" />
+
+          {/* telinga */}
+          <rect x="7" y="25" width="7" height="16" rx="3.5" fill="#12b4ee" />
+          <rect x="50" y="25" width="7" height="16" rx="3.5" fill="#12b4ee" />
+
+          {/* kepala dan wajah */}
+          <rect x="12" y="16" width="40" height="35" rx="11" fill="url(#cmRobotWarna)" />
+          <rect x="17" y="22" width="30" height="24" rx="7" fill="#35c8f5" />
+
+          <circle className="rb-mata" cx="25" cy="31" r="3.6" fill="#06223a" />
+          <circle className="rb-mata" cx="39" cy="31" r="3.6" fill="#06223a" />
+          <rect className="rb-mulut" x="26" y="39" width="12" height="2.6" rx="1.3" fill="#06223a" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 function ChatMessage({ msg }) {
   const [copied, setCopied] = useState(false);
 
@@ -2520,6 +2565,73 @@ function ChatMessage({ msg }) {
           @media (prefers-reduced-motion: reduce) {
             .cm-pl, .cm-pl-btn.main { animation: none !important; }
           }
+
+          /* =====================================================
+             ROBOT SUARA
+             (tambahan saja, gaya di atas tidak diubah)
+             ===================================================== */
+          .cm-robot {
+            display: grid;
+            place-items: center;
+            width: 96px;
+            height: 96px;
+            margin-top: 10px;
+            border-radius: 26px;
+            background: linear-gradient(160deg, #132c45, #0a1726);
+            border: 1px solid rgba(0, 194, 255, 0.22);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            animation: cmFadeUp 0.3s ease both;
+            transition: box-shadow 0.3s ease, border-color 0.3s ease;
+          }
+
+          .cm-robot.bicara {
+            border-color: rgba(0, 194, 255, 0.6);
+            box-shadow: 0 0 26px rgba(0, 194, 255, 0.35);
+          }
+
+          .cm-robot svg { overflow: visible; }
+
+          .rb-mata, .rb-mulut, .rb-lampu {
+            transform-box: fill-box;
+            transform-origin: center;
+          }
+
+          .rb-kepala { transform-origin: 32px 50px; }
+          .rb-mata { animation: rbKedip 4s infinite; }
+
+          .cm-robot.bicara .rb-kepala { animation: rbGoyang 1.8s ease-in-out infinite; }
+          .cm-robot.bicara .rb-mulut { animation: rbNgomong 0.9s ease-in-out infinite; }
+          .cm-robot.bicara .rb-lampu { animation: rbLampu 0.8s ease-in-out infinite; }
+
+          @keyframes rbKedip {
+            0%, 92%, 100% { transform: scaleY(1); }
+            95% { transform: scaleY(0.1); }
+          }
+
+          @keyframes rbGoyang {
+            0%, 100% { transform: rotate(0deg) translateY(0); }
+            25% { transform: rotate(-5deg) translateY(-1px); }
+            75% { transform: rotate(5deg) translateY(-1px); }
+          }
+
+          @keyframes rbNgomong {
+            0%, 100% { transform: scale(1, 1); }
+            15% { transform: scale(0.8, 2.8); }
+            30% { transform: scale(1, 1.2); }
+            48% { transform: scale(0.7, 3.4); }
+            65% { transform: scale(1.05, 1); }
+            82% { transform: scale(0.85, 2.2); }
+          }
+
+          @keyframes rbLampu {
+            0%, 100% { opacity: 0.55; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.4); }
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .cm-robot, .cm-robot .rb-kepala, .cm-robot .rb-mata,
+            .cm-robot .rb-lampu { animation: none !important; }
+          }
         `}
       </style>
 
@@ -2618,6 +2730,16 @@ function ChatMessage({ msg }) {
               />
             ))}
           </div>
+
+          {/* =========================
+              ROBOT AI.Ind
+          ========================== */}
+
+          {!isUser && pemutar.tampil && (
+            <RobotSuara
+              bicara={speaking && pemutar.main && !pemutar.menyiapkan}
+            />
+          )}
 
           {/* =========================
               PEMUTAR SUARA
