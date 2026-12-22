@@ -906,33 +906,41 @@ function RobotSuara({ bicara }) {
       role="img"
       aria-label={bicara ? "Robot AI.Ind sedang berbicara" : "Robot AI.Ind"}
     >
-      <svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
         <defs>
-          <linearGradient id="cmRobotWarna" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#4fe0ff" />
-            <stop offset="1" stopColor="#0a8fd6" />
+          <linearGradient id="cmRobotWarna" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#7eeaff" />
+            <stop offset="1" stopColor="#0a8fe0" />
           </linearGradient>
         </defs>
 
-        {/* badan */}
-        <path d="M22 60 L25 50 H39 L42 60 Z" fill="url(#cmRobotWarna)" />
-
         <g className="rb-kepala">
-          {/* antena */}
-          <rect x="30.5" y="8" width="3" height="10" rx="1.5" fill="#1aa9e6" />
-          <circle className="rb-lampu" cx="32" cy="8" r="3.5" fill="#7ff0ff" />
+          <path d="M24 12V7" stroke="#2bd6ff" strokeWidth="2" strokeLinecap="round" />
+          <circle className="rb-lampu" cx="24" cy="6" r="2.5" fill="#7ff0ff" />
+          <rect x="2" y="22" width="4" height="11" rx="2" fill="#12b4ee" />
+          <rect x="42" y="22" width="4" height="11" rx="2" fill="#12b4ee" />
 
-          {/* telinga */}
-          <rect x="7" y="25" width="7" height="16" rx="3.5" fill="#12b4ee" />
-          <rect x="50" y="25" width="7" height="16" rx="3.5" fill="#12b4ee" />
+          {/* kepala dan layar wajah */}
+          <rect x="6" y="12" width="36" height="31" rx="13" fill="url(#cmRobotWarna)" />
+          <rect x="10" y="17" width="28" height="21" rx="9" fill="#06172a" />
 
-          {/* kepala dan wajah */}
-          <rect x="12" y="16" width="40" height="35" rx="11" fill="url(#cmRobotWarna)" />
-          <rect x="17" y="22" width="30" height="24" rx="7" fill="#35c8f5" />
+          <rect className="rb-mata" x="16" y="22" width="4.5" height="6" rx="2.25" fill="#5ce6ff" />
+          <rect className="rb-mata" x="27.5" y="22" width="4.5" height="6" rx="2.25" fill="#5ce6ff" />
 
-          <circle className="rb-mata" cx="25" cy="31" r="3.6" fill="#06223a" />
-          <circle className="rb-mata" cx="39" cy="31" r="3.6" fill="#06223a" />
-          <rect className="rb-mulut" x="26" y="39" width="12" height="2.6" rx="1.3" fill="#06223a" />
+          {/* mulut berupa gelombang suara */}
+          {[18, 21, 24, 27, 30].map((x, i) => (
+            <rect
+              key={x}
+              className="rb-gel"
+              x={x - 0.8}
+              y="31.5"
+              width="1.6"
+              height="2"
+              rx="0.8"
+              fill="#5ce6ff"
+              style={{ animationDelay: `${i * -0.17}s` }}
+            />
+          ))}
         </g>
       </svg>
     </div>
@@ -2570,67 +2578,69 @@ function ChatMessage({ msg }) {
              ROBOT SUARA
              (tambahan saja, gaya di atas tidak diubah)
              ===================================================== */
+          .cm-suara-baris {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 398px;
+            max-width: 100%;
+          }
+
+          .cm-suara-baris .cm-pl { flex: 1; min-width: 0; }
+
           .cm-robot {
+            flex-shrink: 0;
             display: grid;
             place-items: center;
-            width: 96px;
-            height: 96px;
+            width: 46px;
+            height: 46px;
             margin-top: 10px;
-            border-radius: 26px;
-            background: linear-gradient(160deg, #132c45, #0a1726);
-            border: 1px solid rgba(0, 194, 255, 0.22);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
             animation: cmFadeUp 0.3s ease both;
-            transition: box-shadow 0.3s ease, border-color 0.3s ease;
           }
 
-          .cm-robot.bicara {
-            border-color: rgba(0, 194, 255, 0.6);
-            box-shadow: 0 0 26px rgba(0, 194, 255, 0.35);
+          .cm-robot svg {
+            overflow: visible;
+            transition: filter 0.3s ease;
           }
 
-          .cm-robot svg { overflow: visible; }
+          .cm-robot.bicara svg {
+            filter: drop-shadow(0 0 7px rgba(0, 194, 255, 0.55));
+          }
 
-          .rb-mata, .rb-mulut, .rb-lampu {
+          .rb-mata, .rb-gel, .rb-lampu {
             transform-box: fill-box;
             transform-origin: center;
           }
 
-          .rb-kepala { transform-origin: 32px 50px; }
           .rb-mata { animation: rbKedip 4s infinite; }
 
-          .cm-robot.bicara .rb-kepala { animation: rbGoyang 1.8s ease-in-out infinite; }
-          .cm-robot.bicara .rb-mulut { animation: rbNgomong 0.9s ease-in-out infinite; }
-          .cm-robot.bicara .rb-lampu { animation: rbLampu 0.8s ease-in-out infinite; }
+          .cm-robot.bicara .rb-kepala { animation: rbAyun 2.4s ease-in-out infinite; }
+          .cm-robot.bicara .rb-gel { animation: rbGel 0.7s ease-in-out infinite; }
+          .cm-robot.bicara .rb-lampu { animation: rbLampu 1s ease-in-out infinite; }
 
           @keyframes rbKedip {
             0%, 92%, 100% { transform: scaleY(1); }
-            95% { transform: scaleY(0.1); }
+            95% { transform: scaleY(0.12); }
           }
 
-          @keyframes rbGoyang {
-            0%, 100% { transform: rotate(0deg) translateY(0); }
-            25% { transform: rotate(-5deg) translateY(-1px); }
-            75% { transform: rotate(5deg) translateY(-1px); }
+          @keyframes rbAyun {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-1.5px); }
           }
 
-          @keyframes rbNgomong {
-            0%, 100% { transform: scale(1, 1); }
-            15% { transform: scale(0.8, 2.8); }
-            30% { transform: scale(1, 1.2); }
-            48% { transform: scale(0.7, 3.4); }
-            65% { transform: scale(1.05, 1); }
-            82% { transform: scale(0.85, 2.2); }
+          @keyframes rbGel {
+            0%, 100% { transform: scaleY(0.8); }
+            50% { transform: scaleY(2.6); }
           }
 
           @keyframes rbLampu {
-            0%, 100% { opacity: 0.55; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.4); }
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
           }
 
           @media (prefers-reduced-motion: reduce) {
             .cm-robot, .cm-robot .rb-kepala, .cm-robot .rb-mata,
-            .cm-robot .rb-lampu { animation: none !important; }
+            .cm-robot .rb-gel, .cm-robot .rb-lampu { animation: none !important; }
           }
         `}
       </style>
@@ -2732,30 +2742,26 @@ function ChatMessage({ msg }) {
           </div>
 
           {/* =========================
-              ROBOT AI.Ind
-          ========================== */}
-
-          {!isUser && pemutar.tampil && (
-            <RobotSuara
-              bicara={speaking && pemutar.main && !pemutar.menyiapkan}
-            />
-          )}
-
-          {/* =========================
               PEMUTAR SUARA
           ========================== */}
 
           {!isUser && pemutar.tampil && (
-            <PemutarSuara
-              pos={pemutar.pos}
-              total={pemutar.total}
-              perkiraan={pemutar.perkiraan}
-              main={pemutar.main}
-              menyiapkan={memuat || pemutar.menyiapkan}
-              onJeda={jedaLanjut}
-              onGeser={(t) => seekRef.current && seekRef.current(t)}
-              onTutup={hentikanSemua}
-            />
+            <div className="cm-suara-baris">
+              <RobotSuara
+                bicara={speaking && pemutar.main && !pemutar.menyiapkan}
+              />
+
+              <PemutarSuara
+                pos={pemutar.pos}
+                total={pemutar.total}
+                perkiraan={pemutar.perkiraan}
+                main={pemutar.main}
+                menyiapkan={memuat || pemutar.menyiapkan}
+                onJeda={jedaLanjut}
+                onGeser={(t) => seekRef.current && seekRef.current(t)}
+                onTutup={hentikanSemua}
+              />
+            </div>
           )}
 
           {/* =========================
