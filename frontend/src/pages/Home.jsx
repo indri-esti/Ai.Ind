@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { AdMob, BannerAd } from "@capgo/capacitor-admob";
 
 import axios from "../api";
+import { notifBalasan } from "../notif"; // NOTIF
 
 import Header from "../components/Header";
 
@@ -1450,6 +1451,11 @@ function Home() {
           sumber: res.data?.sumber,
         },
         res.data?.chat_id
+      );
+
+      // NOTIF: muncul hanya kalau AI.Ind sedang tidak dibuka
+      notifBalasan(jawabanAI || "Balasan sudah masuk.").catch(
+        (error) => console.error("Notif Error:", error)
       );
     } catch (err) {
       console.error("Kirim pesan error:", err);
