@@ -51,6 +51,16 @@ function pickName(u) {
   );
 }
 
+// Huruf yang dipegang robot (x = posisi di tulisan, y = tinggi huruf)
+const BOT_STOPS = [
+  { x: 90, y: 0 }, // d
+  { x: 72, y: 5 }, // n
+  { x: 56, y: 0 }, // I (Ind)
+  { x: 33, y: 0 }, // I (AI)
+  { x: 13, y: 0 }, // A
+  { x: 56, y: 0 }, // I (Ind)
+];
+
 function Header({
   user = null,
   menuOpen = false,
@@ -59,6 +69,23 @@ function Header({
 }) {
   const [stored, setStored] = useState(readStoredUser);
   const [imgErr, setImgErr] = useState(false);
+
+  const [botStep, setBotStep] = useState(0);
+  const [botWalking, setBotWalking] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let stopTimer;
+    const timer = setInterval(() => {
+      setBotWalking(true);
+      setBotStep((n) => (n + 1) % BOT_STOPS.length);
+      stopTimer = setTimeout(() => setBotWalking(false), 1200);
+    }, 3800);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(stopTimer);
+    };
+  }, []);
 
   useEffect(() => {
     const load = () => setStored(readStoredUser());
@@ -250,33 +277,42 @@ function Header({
           .hd-menu.is-open .hd-menu-icon i:nth-child(3) { top: 6px; left: 0; width: 20px; transform: rotate(-45deg); }
 
           /* ---------- MASKOT ---------- */
-          .hd-logo { position: relative; }
+          .hd-logo { position: relative; margin-top: 30px; }
 
           .hd-bot {
             position: absolute;
-            left: calc(100% - 7px);
-            bottom: -1px;
-            width: 46px;
-            height: 52px;
+            z-index: 3;
+            top: -35px;
+            width: 40px;
+            height: 44px;
+            margin-left: -20px;
             overflow: visible;
             pointer-events: none;
+            transition: left 1.2s linear, top 1.2s ease;
           }
 
-          .hd-bot-body { animation: hdBob 2.8s ease-in-out infinite; }
-          .hd-bot-head { transform-origin: 25px 25px; animation: hdTilt 7s ease-in-out infinite; }
-          .hd-bot-eyes { transform-origin: 25px 15px; animation: hdBlink 4s infinite; }
-          .hd-bot-wave { transform-origin: 34px 33px; animation: hdWave 6s ease-in-out infinite; }
-          .hd-bot-smile { animation: hdSmile 7s step-end infinite; }
-          .hd-bot-grin { opacity: 0; animation: hdGrin 7s step-end infinite; }
+          .hd-bot-body { animation: hdBob 2.4s ease-in-out infinite; }
+          .hd-bot-head { transform-origin: 20px 24px; animation: hdTilt 7s ease-in-out infinite; }
+          .hd-bot-eyes { transform-origin: 20px 14px; animation: hdBlink 4s infinite; }
+          .hd-bot-smile { opacity: 0; animation: hdGrin 6s step-end infinite; }
+          .hd-bot-flat { animation: hdSmile 6s step-end infinite; }
+
+          /* kaki & tangan saat jalan */
+          .hd-bot-leg { transform-box: fill-box; transform-origin: 50% 0; }
+          .hd-bot.is-walking .hd-bot-leg { animation: hdStep 0.4s ease-in-out infinite alternate; }
+          .hd-bot.is-walking .hd-bot-leg.kanan { animation-delay: -0.4s; }
+          .hd-bot.is-walking .hd-bot-body { animation: hdBob 0.4s ease-in-out infinite; }
+
+          .hd-bot-hold, .hd-bot-free { transition: opacity 0.2s ease; }
+          .hd-bot-free, .hd-bot.is-walking .hd-bot-hold { opacity: 0; }
+          .hd-bot-hold, .hd-bot.is-walking .hd-bot-free { opacity: 1; }
+          .hd-bot.is-walking .hd-bot-hold { opacity: 0; }
+
+          @keyframes hdStep { from { transform: rotate(28deg); } to { transform: rotate(-28deg); } }
 
           @keyframes hdBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
           @keyframes hdTilt { 0%, 55%, 100% { transform: rotate(0); } 65%, 85% { transform: rotate(-9deg); } }
           @keyframes hdBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-          @keyframes hdWave {
-            0%, 60%, 100% { transform: rotate(0); }
-            66%, 78% { transform: rotate(-35deg); }
-            72%, 84% { transform: rotate(8deg); }
-          }
           @keyframes hdSmile { 0% { opacity: 1; } 60% { opacity: 0; } 88% { opacity: 1; } }
           @keyframes hdGrin { 0% { opacity: 0; } 60% { opacity: 1; } 88% { opacity: 0; } }
 
@@ -636,33 +672,55 @@ function Header({
                 <span className="hd-ind">Ind</span>
               </h2>
 
-              <svg className="hd-bot" viewBox="0 0 46 52" aria-hidden="true">
+              <svg
+                className={`hd-bot${botWalking ? " is-walking" : ""}`}
+                style={{
+                  left: `${BOT_STOPS[botStep].x}%`,
+                  top: -35 + BOT_STOPS[botStep].y,
+                }}
+                viewBox="0 0 40 44"
+                aria-hidden="true"
+              >
+                {/* kaki */}
+                <path className="hd-bot-leg" d="M16 33v7h-3" fill="none" stroke="#38d2ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path className="hd-bot-leg kanan" d="M24 33v7h3" fill="none" stroke="#38d2ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
                 <g className="hd-bot-body">
-                  {/* kaki */}
-                  <path d="M21 43v6M30 43v6" stroke="#7ae6ff" strokeWidth="4" strokeLinecap="round" />
-                  {/* tangan melambai */}
-                  <g className="hd-bot-wave">
-                    <path d="M34 33q7-1 8-9" fill="none" stroke="#7ae6ff" strokeWidth="3.5" strokeLinecap="round" />
-                    <circle cx="42" cy="23" r="3" fill="#e9fbff" />
-                  </g>
                   {/* badan */}
-                  <rect x="16" y="28" width="19" height="17" rx="8" fill="#12a9e0" />
-                  <circle cx="25.5" cy="37" r="2.8" fill="#e9fbff" />
-                  {/* tangan memegang tulisan */}
-                  <path d="M18 34Q10 39 6 32" fill="none" stroke="#7ae6ff" strokeWidth="3.5" strokeLinecap="round" />
-                  <circle cx="5.5" cy="31" r="3.4" fill="#e9fbff" />
-                  {/* kepala */}
+                  <path d="M12 35q0-11 8-11t8 11z" fill="#14a6de" />
+                  <path d="M16.5 30h7" stroke="#8ee8ff" strokeWidth="1.5" strokeLinecap="round" />
+                  {/* kepala, sama seperti robot di halaman awal */}
                   <g className="hd-bot-head">
-                    <path d="M25 7V3" stroke="#7ae6ff" strokeWidth="1.8" />
-                    <circle cx="25" cy="3" r="2.4" fill="#ffc861" />
-                    <rect x="11" y="6" width="28" height="22" rx="11" fill="#e9fbff" />
-                    <rect x="14.5" y="9.5" width="21" height="15" rx="7.5" fill="#06223a" />
-                    <g className="hd-bot-eyes" fill="#4fe0ff">
-                      <circle cx="20.5" cy="15" r="2.2" />
-                      <circle cx="29.5" cy="15" r="2.2" />
+                    <path d="M20 5V2" stroke="#38d2ff" strokeWidth="1.8" />
+                    <circle cx="20" cy="1.5" r="2" fill="#8ee8ff" />
+                    <rect x="4" y="10" width="4" height="9" rx="2" fill="#19b6f0" />
+                    <rect x="32" y="10" width="4" height="9" rx="2" fill="#19b6f0" />
+                    <rect x="7" y="5" width="26" height="20" rx="8" fill="#22c1f5" />
+                    <rect x="10" y="8" width="20" height="14" rx="5" fill="#63dcff" />
+                    <g className="hd-bot-eyes">
+                      <circle cx="15.3" cy="13.6" r="3" fill="#06223a" />
+                      <circle cx="24.7" cy="13.6" r="3" fill="#06223a" />
+                      <circle cx="16.3" cy="12.5" r="1.1" fill="#fff" />
+                      <circle cx="25.7" cy="12.5" r="1.1" fill="#fff" />
+                      <circle cx="14.5" cy="14.8" r="0.5" fill="#fff" />
+                      <circle cx="23.9" cy="14.8" r="0.5" fill="#fff" />
                     </g>
-                    <path className="hd-bot-smile" d="M22 19.5q3 2.6 6 0" fill="none" stroke="#4fe0ff" strokeWidth="1.6" strokeLinecap="round" />
-                    <path className="hd-bot-grin" d="M21 19h8q-1 4.5-4 4.5T21 19z" fill="#4fe0ff" />
+                    {/* pipi merona */}
+                    <ellipse cx="12.3" cy="18" rx="2" ry="1.2" fill="#ff7fae" opacity="0.85" />
+                    <ellipse cx="27.7" cy="18" rx="2" ry="1.2" fill="#ff7fae" opacity="0.85" />
+                    {/* mulut selalu senyum */}
+                    <path className="hd-bot-flat" d="M17.3 17.8q2.7 3 5.4 0" fill="none" stroke="#06223a" strokeWidth="1.5" strokeLinecap="round" />
+                    <path className="hd-bot-smile" d="M16.8 17.6h6.4q-.6 3.8-3.2 3.8t-3.2-3.8z" fill="#06223a" />
+                  </g>
+                  {/* tangan santai saat jalan */}
+                  <g className="hd-bot-free" stroke="#8ee8ff" strokeWidth="3" strokeLinecap="round" fill="none">
+                    <path d="M13 28q-6 1-7 7" />
+                    <path d="M27 28q6 1 7 7" />
+                  </g>
+                  {/* tangan memegang huruf */}
+                  <g className="hd-bot-hold">
+                    <path d="M13 28Q4 32 11 42M27 28q9 4 2 14" fill="none" stroke="#8ee8ff" strokeWidth="3" strokeLinecap="round" />
+                    <circle cx="11.5" cy="42.5" r="3" fill="#e9fbff" />
+                    <circle cx="28.5" cy="42.5" r="3" fill="#e9fbff" />
                   </g>
                 </g>
               </svg>
