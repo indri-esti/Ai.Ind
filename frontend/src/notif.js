@@ -19,8 +19,24 @@ const bersihkan = (teks) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const webDidukung = () =>
+  "Notification" in window && "serviceWorker" in navigator;
+
+function initWeb() {
+  if (!webDidukung()) return;
+
+  navigator.serviceWorker.register("/sw.js");
+
+  // Browser minta izin setelah pengguna mengetuk layar
+  if (Notification.permission === "default") {
+    window.addEventListener("click", () => Notification.requestPermission(), {
+      once: true,
+    });
+  }
+}
+
 export async function initNotif() {
-  if (!Capacitor.isNativePlatform()) return;
+  if (!Capacitor.isNativePlatform()) return initWeb();
 
   App.addListener("appStateChange", ({ isActive }) => {
     aktif = isActive;
@@ -49,9 +65,21 @@ export async function initNotif() {
 }
 
 export async function notifBalasan(teks) {
-  if (!Capacitor.isNativePlatform() || aktif) return;
-
   const isi = bersihkan(teks);
+
+  if (!Capacitor.isNativePlatform()) {
+    if (!webDidukung() || Notification.permission !== "granted") return;
+    if (document.visibilityState !== "hidden") return;
+
+    const sw = await navigator.serviceWorker.ready;
+    await sw.showNotification("Balasan sudah siap", {
+      body: isi.slice(0, 100),
+      tag: "aiind-balasan",
+    });
+    return;
+  }
+
+  if (aktif) return;
 
   await LocalNotifications.schedule({
     notifications: [
