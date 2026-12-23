@@ -912,27 +912,54 @@ const tebakEkspresi = (teks) => {
   return "biasa";
 };
 
-// Wajah sama persis dengan robot di Header: mata berbinar, pipi merona,
-// selalu senyum. Saat bicara mulutnya buka-tutup.
-const MULUT_DIAM = "M17 17.8 Q20 20.6 23 17.8 Q20 21.4 17 17.8 Z";
-const MULUT_BUKA = "M16.8 17.6 Q20 17.6 23.2 17.6 Q20 25 16.8 17.6 Z";
+// Wajah dasarnya sama dengan robot di Header. Ekspresi dan gerak tangan
+// mengikuti isi pesan, tetap imut (tidak pernah cemberut).
+const MULUT = {
+  biasa: "M17 17.8 Q20 20.6 23 17.8 Q20 21.4 17 17.8 Z",
+  senang: "M16.5 17.4 Q20 17.4 23.5 17.4 Q20 25 16.5 17.4 Z",
+  kaget: "M18.3 19.3 Q20 16.3 21.7 19.3 Q20 22.3 18.3 19.3 Z",
+  tanya: "M18 19 Q20 19.8 22.5 18 Q20 21 18 19 Z",
+  sedih: "M17.8 18.8 Q20 20 22.2 18.8 Q20 20.6 17.8 18.8 Z",
+};
+const MULUT_BUKA = "M16.8 17.6 Q20 17.6 23.2 17.6 Q20 24 16.8 17.6 Z";
+
+// Posisi tangan [kiri, kanan]: garis lengan + titik telapak
+const TANGAN = {
+  biasa: [["M14 29q-5 2-5 7", 9, 36], ["M26 29q5 2 5 7", 31, 36]],
+  senang: [["M14 29q-8 0-9-8", 5, 21], ["M26 29q8 0 9-8", 35, 21]],
+  kaget: [["M14 29q-9 1-6-8", 8, 21], ["M26 29q9 1 6-8", 32, 21]],
+  tanya: [["M14 29q-5 2-5 7", 9, 36], ["M26 29q8 1-2-5", 24, 24]],
+  sedih: [["M14 29q-3 7 4 5", 18, 34], ["M26 29q3 7-4 5", 22, 34]],
+};
 
 function RobotSuara({ bicara, ekspresi }) {
+  const [sapa, setSapa] = useState(0);
+  const jenis = TANGAN[ekspresi] ? ekspresi : "biasa";
+  // saat disentuh, robot menyapa dengan wajah gembira
+  const wajah = sapa ? "senang" : jenis;
+  const mulutDiam = MULUT[wajah];
+
+  useEffect(() => {
+    if (!sapa) return;
+    const t = setTimeout(() => setSapa(0), 1600);
+    return () => clearTimeout(t);
+  }, [sapa]);
+
   return (
     <div
-      className={`cm-robot ${ekspresi} ${bicara ? "bicara" : ""}`}
-      role="img"
-      aria-label="Robot AI.Ind"
+      className={`cm-robot ${wajah} ${bicara ? "bicara" : ""} ${sapa ? "sapa" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`Sapa robot AI.Ind, ekspresi ${wajah}`}
+      onClick={() => setSapa((n) => n + 1)}
+      onKeyDown={(e) => e.key === "Enter" && setSapa((n) => n + 1)}
     >
-      <svg viewBox="0 0 40 44" width="46" height="50" aria-hidden="true">
+      <svg viewBox="0 0 40 44" width="52" height="57" aria-hidden="true">
         {/* kaki */}
         <path d="M16 33v7h-3M24 33v7h3" fill="none" stroke="#38d2ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
         {/* badan */}
         <path d="M12 35q0-11 8-11t8 11z" fill="#14a6de" />
         <path d="M16.5 30h7" stroke="#8ee8ff" strokeWidth="1.5" strokeLinecap="round" />
-        {/* tangan */}
-        <path d="M13 28q-6 1-7 7M27 28q6 1 7 7" fill="none" stroke="#8ee8ff" strokeWidth="3" strokeLinecap="round" />
-
         {/* kepala */}
         <g className="rb-kepala">
           <path d="M20 5V2" stroke="#38d2ff" strokeWidth="1.8" />
@@ -942,13 +969,23 @@ function RobotSuara({ bicara, ekspresi }) {
           <rect x="7" y="5" width="26" height="20" rx="8" fill="#22c1f5" />
           <rect x="10" y="8" width="20" height="14" rx="5" fill="#63dcff" />
 
-          <g className="rb-mata">
-            <circle cx="15.3" cy="13.6" r="3" fill="#06223a" />
-            <circle cx="24.7" cy="13.6" r="3" fill="#06223a" />
-            <circle cx="16.3" cy="12.5" r="1.1" fill="#fff" />
-            <circle cx="25.7" cy="12.5" r="1.1" fill="#fff" />
-            <circle cx="14.5" cy="14.8" r="0.5" fill="#fff" />
-            <circle cx="23.9" cy="14.8" r="0.5" fill="#fff" />
+          {wajah === "senang" ? (
+            <path d="M12.8 14.8q2.5-4 5 0M22.2 14.8q2.5-4 5 0" fill="none" stroke="#06223a" strokeWidth="1.8" strokeLinecap="round" />
+          ) : (
+            <g className="rb-mata">
+              <circle cx="15.3" cy="13.6" r={wajah === "kaget" ? 3.4 : 3} fill="#06223a" />
+              <circle cx="24.7" cy="13.6" r={wajah === "kaget" ? 3.4 : 3} fill="#06223a" />
+              <circle cx="16.3" cy="12.5" r="1.1" fill="#fff" />
+              <circle cx="25.7" cy="12.5" r="1.1" fill="#fff" />
+              <circle cx="14.5" cy="14.8" r="0.5" fill="#fff" />
+              <circle cx="23.9" cy="14.8" r="0.5" fill="#fff" />
+            </g>
+          )}
+
+          {/* alis */}
+          <g fill="none" stroke="#06223a" strokeWidth="0.9" strokeLinecap="round">
+            {wajah === "sedih" && <path d="M13 10.3l4-1.2M23 9.1l4 1.2" />}
+            {wajah === "tanya" && <path d="M13 10h4M23 9.6l4-1.2" />}
           </g>
 
           {/* pipi merona */}
@@ -956,17 +993,26 @@ function RobotSuara({ bicara, ekspresi }) {
           <ellipse cx="27.7" cy="18" rx="2" ry="1.2" fill="#ff7fae" opacity="0.85" />
 
           {/* mulut */}
-          <path d={MULUT_DIAM} fill="#06223a" stroke="#06223a" strokeWidth="0.8" strokeLinejoin="round">
+          <path d={mulutDiam} fill="#06223a" stroke="#06223a" strokeWidth="0.8" strokeLinejoin="round">
             {bicara && (
               <animate
+                key={wajah}
                 attributeName="d"
                 dur="0.6s"
                 repeatCount="indefinite"
-                values={`${MULUT_DIAM};${MULUT_BUKA};${MULUT_DIAM}`}
+                values={`${mulutDiam};${MULUT_BUKA};${mulutDiam}`}
               />
             )}
           </path>
         </g>
+
+        {/* tangan */}
+        {TANGAN[wajah].map(([garis, x, y], i) => (
+          <g key={`${wajah}-${i}`} className={`rb-tangan ${i ? "kanan" : "kiri"}`}>
+            <path d={garis} fill="none" stroke="#8ee8ff" strokeWidth="2.8" strokeLinecap="round" />
+            <circle cx={x} cy={y} r="2.6" fill="#e9fbff" />
+          </g>
+        ))}
       </svg>
     </div>
   );
@@ -2642,6 +2688,27 @@ function ChatMessage({ msg }) {
           .cm-robot.bicara .rb-kepala { animation: rbAyun 2.4s ease-in-out infinite; }
           .cm-robot.bicara .rb-lampu { animation: rbLampu 1s ease-in-out infinite; }
 
+          .cm-robot { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+          .cm-robot:focus-visible { outline: 2px solid #55d9ff; border-radius: 12px; }
+
+          .rb-tangan.kiri { transform-origin: 14px 29px; animation: rbAyunKiri 2.6s ease-in-out infinite; }
+          .rb-tangan.kanan { transform-origin: 26px 29px; animation: rbLambai 5s ease-in-out infinite; }
+          .cm-robot.sedih .rb-tangan { animation: rbPeluk 2.8s ease-in-out infinite; }
+          .cm-robot.bicara .rb-tangan.kiri { animation: rbAyunKiri 0.9s ease-in-out infinite; }
+          .cm-robot.bicara .rb-tangan.kanan { animation: rbAyunKanan 1.2s ease-in-out infinite; }
+          .cm-robot.sapa .rb-tangan.kanan { animation: rbAyunKanan 0.35s ease-in-out infinite; }
+          .cm-robot.sapa svg { animation: rbLompat 0.5s ease 2; }
+
+          @keyframes rbAyunKiri { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
+          @keyframes rbAyunKanan { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-22deg); } }
+          @keyframes rbLambai {
+            0%, 55%, 100% { transform: rotate(0); }
+            63%, 79% { transform: rotate(-40deg); }
+            71%, 87% { transform: rotate(-10deg); }
+          }
+          @keyframes rbPeluk { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+          @keyframes rbLompat { 50% { transform: translateY(-6px); } }
+
           @keyframes rbKedip {
             0%, 92%, 100% { transform: scaleY(1); }
             95% { transform: scaleY(0.12); }
@@ -2659,7 +2726,8 @@ function ChatMessage({ msg }) {
 
           @media (prefers-reduced-motion: reduce) {
             .cm-robot, .cm-robot .rb-kepala, .cm-robot .rb-mata,
-            .cm-robot .rb-lampu { animation: none !important; }
+            .cm-robot .rb-lampu, .cm-robot .rb-tangan,
+            .cm-robot svg { animation: none !important; }
           }
         `}
       </style>
