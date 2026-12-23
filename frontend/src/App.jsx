@@ -13,6 +13,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import About from "./pages/About";
+import { initNotif } from "./notif"; // NOTIF
 
 // Test Banner Ad Unit ID Google
 const BANNER_AD_UNIT_ID = "ca-app-pub-3940256099942544/6300978111";
@@ -35,6 +36,11 @@ function App() {
 
   // Diambil sekali saat app pertama dibuka, sebelum sempat tertimpa
   const [ruteAwal] = useState(bacaRuteTerakhir);
+
+  // NOTIF
+  useEffect(() => {
+    initNotif().catch((error) => console.error("Notif Error:", error));
+  }, []);
 
   // Kembalikan ke halaman terakhir kalau app dibuka ulang
   // (misal setelah Android mematikan app di background)
