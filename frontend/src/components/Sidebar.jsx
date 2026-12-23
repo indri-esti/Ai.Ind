@@ -5,7 +5,6 @@ import Swal from "sweetalert2";
 import axios from "../api";
 
 import {
-  FiMenu,
   FiPlus,
   FiMessageSquare,
   FiChevronDown,
@@ -431,6 +430,24 @@ function Sidebar({
         "resize",
         handleResize
       );
+    };
+  }, []);
+
+  // =====================================================
+  // BUKA SIDEBAR DARI TOMBOL MENU DI HEADER
+  // =====================================================
+
+  useEffect(() => {
+    const handleHeaderMenu = (e) => {
+      if (e.target.closest?.(".hd-menu")) {
+        setOpen(true);
+      }
+    };
+
+    document.addEventListener("click", handleHeaderMenu);
+
+    return () => {
+      document.removeEventListener("click", handleHeaderMenu);
     };
   }, []);
 
@@ -3412,21 +3429,6 @@ function Sidebar({
       `}</style>
 
       {/* ==================================================
-          TOMBOL BUKA SIDEBAR (HP)
-      ================================================== */}
-
-      {mobile && !open && (
-        <button
-          type="button"
-          className="ai-open-btn"
-          onClick={() => setOpen(true)}
-          aria-label="Buka sidebar"
-        >
-          <FiMenu size={20} strokeWidth={2.2} />
-        </button>
-      )}
-
-      {/* ==================================================
           AREA SWIPE
       ================================================== */}
 
@@ -3437,10 +3439,11 @@ function Sidebar({
           onTouchEnd={handleTouchEnd}
           style={{
             position: "fixed",
-            top: 0,
+            // mulai di bawah header supaya tombol menu bisa diklik
+            top: "calc(130px + env(safe-area-inset-top, 0px))",
             left: 0,
+            bottom: 0,
             width: "45px",
-            height: "100%",
             zIndex: 997,
             pointerEvents: "auto",
             touchAction: "pan-y",
