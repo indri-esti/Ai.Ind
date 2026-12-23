@@ -581,23 +581,38 @@ export async function buatPdf(dok) {
     } else if (b.t === "center") {
       tulis(b.text, { rata: "center", tebal: !!b.tebal });
     } else if (b.t === "cover") {
+      const tinta = terangnya(AKSEN) > 0.6 ? "#111827" : "#ffffff";
+      const warnaIsi = (t) => doc.setFillColor(...rgb("#" + campur(AKSEN, "#ffffff", t)));
+
       doc.setFillColor(...rgb(AKSEN));
-      doc.rect(0, 0, 210, 22, "F");
-      doc.rect(0, TINGGI - 22, 210, 22, "F");
-      doc.setDrawColor(...rgb(AKSEN));
-      doc.setLineWidth(1);
-      doc.rect(14, 30, 182, TINGGI - 60);
-      doc.setLineWidth(0.3);
-      doc.rect(16.5, 32.5, 177, TINGGI - 65);
-      y = 85;
-      tulis(b.judul, { ukuran: 20, tebal: true, warna: AKSEN, rata: "center", jarak: 1.5, sesudah: 30 });
+      doc.rect(0, 0, 210, 170, "F");
+      warnaIsi(0.18);
+      doc.circle(190, 22, 42, "F");
+      warnaIsi(0.3);
+      doc.circle(176, 52, 16, "F");
+      warnaIsi(0.7);
+      doc.circle(28, 170, 16, "F");
+      warnaIsi(0.88);
+      doc.circle(205, 285, 48, "F");
+
+      y = 45;
+      tulis("MAKALAH", { ukuran: 13, tebal: true, warna: tinta, sesudah: 4 });
+      doc.setFillColor(...rgb(tinta));
+      doc.rect(M, y, 28, 1.6, "F");
+      y += 10;
+      tulis(b.judul, { ukuran: b.judul.length > 70 ? 22 : 28, tebal: true, warna: tinta, jarak: 1.3 });
+
+      y = 205;
+      const awalY = y;
       b.baris.forEach((t) => {
         if (!t) {
-          y += 8;
+          y += 4;
           return;
         }
-        tulis(t, { ukuran: 13, rata: "center", sesudah: 2 });
+        tulis(t, { ukuran: 14, indent: 8, sesudah: 1.5 });
       });
+      doc.setFillColor(...rgb(AKSEN));
+      doc.rect(M, awalY, 2.2, y - awalY, "F");
       doc.addPage();
       y = M;
     } else if (b.t === "pb") {
@@ -611,6 +626,11 @@ export async function buatPdf(dok) {
     const total = doc.getNumberOfPages();
     for (let i = 2; i <= total; i++) {
       doc.setPage(i);
+      // hiasan tepi halaman
+      doc.setFillColor(...rgb(AKSEN));
+      doc.rect(0, 0, 210, 4, "F");
+      doc.rect(0, 0, 8, 14, "F");
+      doc.circle(105, TINGGI - 13.3, 4.5, "S");
       doc.setFont(font, "normal");
       doc.setFontSize(10);
       doc.setTextColor(80, 80, 80);
@@ -820,23 +840,42 @@ export async function buatDocx(dok) {
         })
       );
     } else if (b.t === "cover") {
+      const tinta = terangnya(dok.warna) > 0.6 ? "111827" : "FFFFFF";
+      const nol = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+      const tanpa = { top: nol, bottom: nol, left: nol, right: nol };
       out.push(
-        new Paragraph({
-          alignment: AlignmentType.CENTER,
-          spacing: { before: 3200, after: 1200 },
-          border: {
-            top: { style: BorderStyle.SINGLE, size: 36, color: aksen, space: 18 },
-            bottom: { style: BorderStyle.SINGLE, size: 36, color: aksen, space: 18 },
-          },
-          children: [teks(b.judul, { ukuran: 20, tebal: true, warna: aksen })],
-        })
+        new Table({
+          width: { size: lebarTab, type: WidthType.DXA },
+          columnWidths: [lebarTab],
+          borders: { ...tanpa, insideHorizontal: nol, insideVertical: nol },
+          rows: [
+            new TableRow({
+              height: { value: 7200, rule: "atLeast" },
+              children: [
+                new TableCell({
+                  width: { size: lebarTab, type: WidthType.DXA },
+                  borders: tanpa,
+                  shading: { type: ShadingType.CLEAR, color: "auto", fill: aksen },
+                  margins: { top: 500, bottom: 500, left: 500, right: 500 },
+                  verticalAlign: "center",
+                  children: [
+                    new Paragraph({ children: [teks("MAKALAH", { ukuran: 13, tebal: true, warna: tinta })], spacing: { after: 300 } }),
+                    new Paragraph({ children: [teks(b.judul, { ukuran: 26, tebal: true, warna: tinta })] }),
+                  ],
+                }),
+              ],
+            }),
+          ],
+        }),
+        new Paragraph({ children: [], spacing: { after: 1800 } })
       );
       b.baris.forEach((t) => {
         out.push(
           new Paragraph({
-            alignment: AlignmentType.CENTER,
+            border: { left: { style: BorderStyle.SINGLE, size: 36, color: aksen, space: 12 } },
+            indent: { left: 240 },
             spacing: { after: 100 },
-            children: [teks(t, { ukuran: 13 })],
+            children: [teks(t, { ukuran: 14 })],
           })
         );
       });
@@ -903,79 +942,105 @@ export async function buatPptx(dok, tipeKeluaran = "blob") {
   // Warna turunan dari warna pilihan
   const aksenGelap = terangnya(warna) < 0.3 ? campur(warna, "#ffffff", 0.55) : acc;
   const aksen = gelap ? aksenGelap : acc;
-  const latarJudul = gelap ? campur(warna, "#000000", 0.84) : acc;
   const latarIsi = gelap ? campur(warna, "#000000", 0.78) : "FFFFFF";
   const tintaJudul = gelap ? "FFFFFF" : "1F2937";
   const tintaIsi = gelap ? "E2EAF1" : "374151";
   const tintaNomor = gelap ? "8CA0B0" : "9CA3AF";
-  const garisJudul = gelap ? aksenGelap : "FFFFFF";
-  const subJudul = gelap ? aksenGelap : campur(warna, "#ffffff", 0.8);
 
-  // Slide judul
-  const s0 = pptx.addSlide();
-  s0.background = { color: latarJudul };
-  s0.addShape(pptx.ShapeType.rect, { x: 0.8, y: 2.55, w: 1.1, h: 0.09, fill: { color: garisJudul }, line: { color: garisJudul } });
-  s0.addText(dok.judul, {
-    x: 0.8, y: 2.8, w: 11.7, h: 1.8,
-    fontFace: FONT, fontSize: 40, bold: true, color: "FFFFFF", valign: "top", fit: "shrink",
-  });
-  if (dok.subjudul) {
-    s0.addText(dok.subjudul, {
-      x: 0.8, y: 4.7, w: 11.7, h: 0.9,
-      fontFace: FONT, fontSize: 20, color: subJudul, valign: "top", fit: "shrink",
+  const tintaAksen = terangnya("#" + aksen) > 0.6 ? "111827" : "FFFFFF";
+  const kartu = gelap ? campur(warna, "#000000", 0.62) : campur(warna, "#ffffff", 0.92);
+  const lembut = gelap ? campur(warna, "#000000", 0.55) : campur(warna, "#ffffff", 0.82);
+
+  const bentuk = (sl, jenis, x, y, w, h, c, t = 0, lain = {}) =>
+    sl.addShape(pptx.ShapeType[jenis], {
+      x, y, w, h,
+      fill: { color: c, transparency: t },
+      line: { color: c, transparency: 100 },
+      ...lain,
     });
+  const tulis = (sl, teks, o) =>
+    sl.addText(teks, { fontFace: FONT, fit: "shrink", valign: "middle", margin: 0, ...o });
+  const nomorSlide = (sl, i, c = tintaNomor) =>
+    tulis(sl, String(i + 2), { x: 12.1, y: 6.95, w: 0.8, h: 0.35, fontSize: 11, color: c, align: "right" });
+
+  // Sampul: komposisi bentuk besar di kanan
+  const s0 = pptx.addSlide();
+  s0.background = { color: latarIsi };
+  bentuk(s0, "rect", 8.4, 0, 4.93, 7.5, aksen);
+  bentuk(s0, "ellipse", 7.2, 4.6, 2.4, 2.4, lembut);
+  bentuk(s0, "ellipse", 9.4, 1.2, 3.1, 3.1, tintaAksen, 82);
+  bentuk(s0, "ellipse", 11.3, 5.2, 1.5, 1.5, tintaAksen, 70);
+  bentuk(s0, "roundRect", 0.8, 1.25, 2.2, 0.45, kartu, 0, { rectRadius: 0.22 });
+  tulis(s0, "PRESENTASI", { x: 0.8, y: 1.25, w: 2.2, h: 0.45, fontSize: 12, bold: true, color: aksen, align: "center", charSpacing: 3 });
+  tulis(s0, dok.judul, { x: 0.8, y: 2.0, w: 6.9, h: 2.7, fontSize: 44, bold: true, color: tintaJudul, valign: "bottom" });
+  bentuk(s0, "rect", 0.8, 4.95, 1.3, 0.1, aksen);
+  if (dok.subjudul) {
+    tulis(s0, dok.subjudul, { x: 0.8, y: 5.25, w: 6.2, h: 1.0, fontSize: 18, color: tintaIsi, valign: "top" });
   }
 
-  // Hiasan lingkaran di slide judul
-  const bulat = (sl, x, y, d, c, t) =>
-    sl.addShape(pptx.ShapeType.ellipse, { x, y, w: d, h: d, fill: { color: c, transparency: t }, line: { color: c, transparency: 100 } });
-  bulat(s0, 10.4, 0.3, 2.6, garisJudul, 75);
-  bulat(s0, 11.6, 2.0, 1.2, garisJudul, 55);
-
-  // Slide isi
+  // Slide isi: 3 layout bergantian
   dok.slide.forEach((s, i) => {
     const sl = pptx.addSlide();
     sl.background = { color: latarIsi };
-    sl.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: 7.5, fill: { color: aksen }, line: { color: aksen } });
-    bulat(sl, 12.1, 0.25, 0.9, aksen, 65);
-    bulat(sl, 11.7, 0.85, 0.45, aksen, 40);
-    sl.addShape(pptx.ShapeType.rect, { x: 0.22, y: 7.38, w: 13.11, h: 0.12, fill: { color: aksen }, line: { color: aksen } });
-    sl.addText(s.judul, {
-      x: 0.8, y: 0.45, w: 10.8, h: 1.0,
-      fontFace: FONT, fontSize: 30, bold: true, color: tintaJudul, valign: "middle", fit: "shrink",
-    });
-    sl.addShape(pptx.ShapeType.rect, { x: 0.8, y: 1.5, w: 1.0, h: 0.06, fill: { color: aksen }, line: { color: aksen } });
+    const n = s.poin.length;
+    const gayaSlide = i % 3;
 
-    if (s.poin.length) {
-      sl.addText(
-        s.poin.map((p) => ({
-          text: p,
-          options: { bullet: { indent: 24 }, breakLine: true, paraSpaceAfter: 14 },
-        })),
-        {
-          x: 0.9, y: 1.9, w: 11.6, h: 4.9,
-          fontFace: FONT, fontSize: 22, color: tintaIsi, valign: "top", fit: "shrink",
-        }
-      );
+    if (gayaSlide === 0) {
+      // Kartu bernomor 2 kolom
+      bentuk(sl, "ellipse", 11.6, -1.0, 2.8, 2.8, lembut);
+      tulis(sl, s.judul, { x: 0.8, y: 0.45, w: 10.4, h: 1.0, fontSize: 32, bold: true, color: tintaJudul });
+      bentuk(sl, "rect", 0.8, 1.55, 1.2, 0.09, aksen);
+      const baris = Math.ceil(n / 2) || 1;
+      const tinggi = (4.9 - (baris - 1) * 0.25) / baris;
+      s.poin.forEach((p, j) => {
+        const sendiri = j === n - 1 && n % 2 === 1;
+        const x = 0.8 + (j % 2) * 5.95;
+        const y = 1.95 + Math.floor(j / 2) * (tinggi + 0.25);
+        const w = sendiri ? 11.73 : 5.78;
+        bentuk(sl, "roundRect", x, y, w, tinggi, kartu, 0, { rectRadius: 0.12 });
+        bentuk(sl, "ellipse", x + 0.25, y + tinggi / 2 - 0.3, 0.6, 0.6, aksen);
+        tulis(sl, String(j + 1), { x: x + 0.25, y: y + tinggi / 2 - 0.3, w: 0.6, h: 0.6, fontSize: 16, bold: true, color: tintaAksen, align: "center" });
+        tulis(sl, p, { x: x + 1.05, y: y + 0.1, w: w - 1.3, h: tinggi - 0.2, fontSize: 19, color: tintaIsi });
+      });
+      nomorSlide(sl, i);
+    } else if (gayaSlide === 1) {
+      // Panel warna di kiri
+      bentuk(sl, "rect", 0, 0, 4.7, 7.5, aksen);
+      bentuk(sl, "ellipse", -1.0, 5.2, 3.2, 3.2, tintaAksen, 85);
+      tulis(sl, String(i + 1).padStart(2, "0"), { x: 0.6, y: 0.6, w: 2, h: 0.9, fontSize: 44, bold: true, color: tintaAksen });
+      tulis(sl, s.judul, { x: 0.6, y: 1.9, w: 3.6, h: 3.0, fontSize: 32, bold: true, color: tintaAksen });
+      const tinggi = 6.0 / (n || 1);
+      s.poin.forEach((p, j) => {
+        const y = 0.75 + j * tinggi;
+        bentuk(sl, "ellipse", 5.4, y + tinggi / 2 - 0.09, 0.18, 0.18, aksen);
+        tulis(sl, p, { x: 5.9, y, w: 6.6, h: tinggi, fontSize: 21, color: tintaIsi });
+        if (j < n - 1) bentuk(sl, "rect", 5.9, y + tinggi, 6.6, 0.015, lembut);
+      });
+      nomorSlide(sl, i);
+    } else {
+      // Judul di atas pita warna + daftar bertingkat
+      bentuk(sl, "rect", 0, 0, 13.33, 1.8, aksen);
+      bentuk(sl, "ellipse", 10.9, -0.9, 2.4, 2.4, tintaAksen, 85);
+      tulis(sl, s.judul, { x: 0.8, y: 0.4, w: 9.8, h: 1.0, fontSize: 32, bold: true, color: tintaAksen });
+      const tinggi = (4.7 - (n - 1) * 0.18) / (n || 1);
+      s.poin.forEach((p, j) => {
+        const y = 2.2 + j * (tinggi + 0.18);
+        const geser = (j % 2) * 0.35;
+        bentuk(sl, "roundRect", 0.8 + geser, y, 11.35, tinggi, kartu, 0, { rectRadius: 0.1 });
+        bentuk(sl, "rect", 0.8 + geser, y + 0.08, 0.1, tinggi - 0.16, aksen);
+        tulis(sl, p, { x: 1.2 + geser, y, w: 10.7, h: tinggi, fontSize: 20, color: tintaIsi });
+      });
+      nomorSlide(sl, i);
     }
-
-    sl.addText(String(i + 2), {
-      x: 12.0, y: 6.95, w: 0.9, h: 0.35,
-      fontFace: FONT, fontSize: 11, color: tintaNomor, align: "right",
-    });
   });
 
-  // Slide penutup
+  // Penutup
   const sx = pptx.addSlide();
-  sx.background = { color: latarJudul };
-  sx.addText("Terima kasih", {
-    x: 0.8, y: 2.9, w: 11.7, h: 1.4,
-    fontFace: FONT, fontSize: 44, bold: true, color: "FFFFFF", align: "center",
-  });
-  sx.addText("Dibuat dengan AI.Ind", {
-    x: 0.8, y: 4.3, w: 11.7, h: 0.6,
-    fontFace: FONT, fontSize: 16, color: subJudul, align: "center",
-  });
+  sx.background = { color: aksen };
+  bentuk(sx, "ellipse", -1.2, -1.2, 4, 4, tintaAksen, 86);
+  bentuk(sx, "ellipse", 10.4, 4.6, 4.2, 4.2, tintaAksen, 86);
+  tulis(sx, "Terima kasih", { x: 0.8, y: 2.6, w: 11.73, h: 1.5, fontSize: 56, bold: true, color: tintaAksen, align: "center" });
+  tulis(sx, "Dibuat dengan AI.Ind", { x: 0.8, y: 4.3, w: 11.73, h: 0.6, fontSize: 16, color: tintaAksen, align: "center" });
 
   return pptx.write({ outputType: tipeKeluaran });
 }

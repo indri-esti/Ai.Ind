@@ -277,39 +277,32 @@ const awalIsian = (jenis) => {
 function Pratinjau({ dok }) {
   if (dok.jenis === "ppt") {
     const gelap = dok.tema !== "terang";
-    const latarJudul = gelap ? `#${campur(dok.warna, "#000000", 0.84)}` : dok.warna;
-    const latarIsi = gelap ? `#${campur(dok.warna, "#000000", 0.78)}` : "#ffffff";
+    const latar = gelap ? `#${campur(dok.warna, "#000000", 0.78)}` : "#ffffff";
+    const gaya = {
+      "--a": dok.warna,
+      "--k": `#${campur(dok.warna, "#000000", gelap ? 0.62 : 0)}`,
+      "--kt": gelap ? "#e2eaf1" : "#374151",
+      "--j": gelap ? "#ffffff" : "#1f2937",
+      background: latar,
+    };
+    if (!gelap) gaya["--k"] = `#${campur(dok.warna, "#ffffff", 0.92)}`;
 
     return (
       <div className="dg-slides">
-        <div
-          className="dg-slide dg-slide-judul"
-          style={{ background: latarJudul, borderLeftColor: gelap ? dok.warna : "#ffffff" }}
-        >
-          <strong style={{ color: "#fff" }}>{dok.judul}</strong>
-          {dok.subjudul && (
-            <span style={{ color: gelap ? "#9fe3ff" : "rgba(255,255,255,.8)" }}>
-              {dok.subjudul}
-            </span>
-          )}
+        <div className="dg-cv dg-cv-sampul" style={gaya}>
+          <small>PRESENTASI</small>
+          <strong>{dok.judul}</strong>
+          {dok.subjudul && <span>{dok.subjudul}</span>}
         </div>
 
         {dok.slide.map((s, i) => (
-          <div
-            className="dg-slide"
-            key={i}
-            style={{
-              background: latarIsi,
-              borderLeftColor: dok.warna,
-              color: gelap ? "#fff" : "#1f2937",
-            }}
-          >
+          <div className={`dg-cv dg-cv-${i % 3}`} key={i} style={gaya}>
             <b>{s.judul}</b>
-            <ul style={{ color: gelap ? "#cfe0ec" : "#374151" }}>
+            <ol>
               {s.poin.map((p, j) => (
                 <li key={j}>{p}</li>
               ))}
-            </ul>
+            </ol>
             <em>{i + 2}</em>
           </div>
         ))}
@@ -804,6 +797,49 @@ function DocumentGenerator({ id, arsip, onSimpan }) {
         @media (prefers-reduced-motion: reduce) {
           .dg-inline-wrap { animation-duration: 0.01ms !important; }
         }
+
+        /* ---------- tampilan modern ---------- */
+        .dg-sheet { border-radius: 22px; }
+        .dg-jenis { border-radius: 18px; padding: 14px; }
+        .dg-jenis-ikon { width: 46px; height: 46px; border-radius: 14px; color: #fff; background: #0e7fc0; }
+        .dg-jenis:nth-of-type(2) .dg-jenis-ikon { background: #c2571c; }
+        .dg-jenis:nth-of-type(3) .dg-jenis-ikon { background: #7c3aed; }
+        .dg-jenis:nth-of-type(4) .dg-jenis-ikon { background: #15803d; }
+        .dg-input { border-radius: 14px; }
+        .dg-btn { border-radius: 999px; box-shadow: none; }
+
+        /* ---------- pratinjau slide ---------- */
+        .dg-slides { display: flex; flex-direction: column; gap: 10px; }
+        .dg-cv { position: relative; overflow: hidden; container-type: inline-size; aspect-ratio: 16 / 9; border-radius: 12px; color: var(--j); }
+        .dg-cv > * { position: absolute; box-sizing: border-box; margin: 0; }
+        .dg-cv b { left: 6cqw; top: 5cqw; width: 80cqw; font-size: 5cqw; line-height: 1.15; }
+        .dg-cv ol { padding: 0; list-style: none; counter-reset: p; color: var(--kt); font-size: 3cqw; line-height: 1.3; }
+        .dg-cv li { counter-increment: p; }
+        .dg-cv em { right: 3cqw; bottom: 2cqw; font-size: 2.2cqw; opacity: 0.6; }
+
+        .dg-cv-sampul::after { content: ""; position: absolute; top: 0; right: 0; width: 37%; height: 100%; background: var(--a); }
+        .dg-cv-sampul small { left: 6cqw; top: 9cqw; font-size: 2.2cqw; font-weight: 700; letter-spacing: 0.6cqw; color: var(--kt); }
+        .dg-cv-sampul strong { left: 6cqw; top: 15cqw; width: 52cqw; font-size: 6cqw; line-height: 1.15; }
+        .dg-cv-sampul span { left: 6cqw; bottom: 6cqw; width: 50cqw; font-size: 2.6cqw; color: var(--kt); }
+
+        .dg-cv-0 ol { left: 6cqw; right: 6cqw; top: 16cqw; display: grid; grid-template-columns: 1fr 1fr; gap: 2cqw; }
+        .dg-cv-0 li { padding: 2.5cqw; border-radius: 2cqw; background: var(--k); border-left: 1cqw solid var(--a); }
+
+        .dg-cv-1::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 35%; background: var(--a); }
+        .dg-cv-1 b { top: 18cqw; width: 27cqw; left: 4cqw; color: #fff; }
+        .dg-cv-1 ol { left: 40cqw; right: 4cqw; top: 6cqw; }
+        .dg-cv-1 li { padding: 2cqw 0; border-bottom: 1px solid var(--k); }
+
+        .dg-cv-2::before { content: ""; position: absolute; inset: 0 0 auto; height: 13cqw; background: var(--a); }
+        .dg-cv-2 b { top: 3.5cqw; color: #fff; }
+        .dg-cv-2 ol { left: 6cqw; right: 6cqw; top: 16cqw; }
+        .dg-cv-2 li { margin-bottom: 1.5cqw; padding: 1.5cqw 3cqw; border-radius: 1.5cqw; background: var(--k); }
+        .dg-cv-2 li:nth-child(even) { margin-left: 3cqw; }
+
+        /* ---------- pratinjau sampul makalah ---------- */
+        .dg-kertas .dg-k-cover { align-items: flex-start; text-align: left; border: 0; padding: 0; overflow: hidden; }
+        .dg-kertas .dg-k-cover strong { align-self: stretch; margin: -18px -16px 40px; padding: 48px 20px 40px; color: #fff; background: radial-gradient(circle at 100% 0, rgba(255,255,255,0.22) 0 70px, transparent 71px), var(--aksen); font-size: 20px; line-height: 1.3; }
+        .dg-kertas .dg-k-cover span { padding-left: 10px; border-left: 3px solid var(--aksen); }
       `}</style>
 
       <div className="dg-sheet">
