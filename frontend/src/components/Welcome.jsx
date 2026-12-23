@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   FiBookOpen,
   FiZap,
@@ -16,10 +17,35 @@ const SARAN = [
   { label: "Tulis teks", icon: FiEdit3 },
 ];
 
+// Ambil nama depan dari akun yang sedang login
+const ambilNama = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    const nama =
+      user?.nama || user?.name || user?.displayName || user?.username || "";
+    return String(nama).trim().split(/\s+/)[0];
+  } catch {
+    return "";
+  }
+};
+
 function Welcome({
   message,
   setMessage,
 }) {
+  const [nama, setNama] = useState(ambilNama);
+
+  // ikut berubah kalau akun diganti / diperbarui
+  useEffect(() => {
+    const perbarui = () => setNama(ambilNama());
+    window.addEventListener("storage", perbarui);
+    window.addEventListener("aiind-user-updated", perbarui);
+    return () => {
+      window.removeEventListener("storage", perbarui);
+      window.removeEventListener("aiind-user-updated", perbarui);
+    };
+  }, []);
+
   return (
     <>
       <style>
@@ -82,6 +108,19 @@ function Welcome({
             border-radius: 22px;
             border: 1px solid rgba(0, 194, 255, 0.22);
             box-shadow: 0 14px 40px rgba(0, 194, 255, 0.16);
+          }
+
+          /* logo bergerak: gambar & warnanya tetap */
+          .wl-logo img { animation: wlGerak 5s ease-in-out infinite; }
+
+          @keyframes wlGerak {
+            0%, 100% { transform: translateY(0) rotate(0); }
+            20% { transform: translateY(-7px) rotate(0); }
+            40% { transform: translateY(0) rotate(0); }
+            52% { transform: translateY(-2px) rotate(-9deg); }
+            62% { transform: translateY(-2px) rotate(8deg); }
+            72% { transform: translateY(0) rotate(-4deg); }
+            80% { transform: translateY(0) rotate(0); }
           }
 
           /* ---------- Teks ---------- */
@@ -173,6 +212,7 @@ function Welcome({
 
           @media (prefers-reduced-motion: reduce) {
             .wl-logo,
+            .wl-logo img,
             .wl-logo::before,
             .wl-hello,
             .wl-title,
@@ -190,7 +230,9 @@ function Welcome({
             <img src="/logo.svg" alt="AI.Ind" />
           </div>
 
-          <p className="wl-hello">Selamat datang di</p>
+          <p className="wl-hello">
+            {nama ? `Hai, ${nama}! Selamat datang di` : "Selamat datang di"}
+          </p>
 
           <h1 className="wl-title">
             <span className="wl-ai">AI</span>
