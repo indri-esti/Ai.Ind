@@ -120,54 +120,45 @@ function Header({
             box-sizing: border-box;
             width: 100%;
             min-width: 0;
-            min-height: 78px;
+            min-height: 82px;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 14px;
-            padding: calc(18px + env(safe-area-inset-top, 0px)) 28px 18px;
-            border-bottom: 1px solid rgba(0, 194, 255, 0.18);
-            background:
-              radial-gradient(
-                ellipse 55% 160% at 0% 0%,
-                rgba(0, 194, 255, 0.11),
-                transparent 70%
-              ),
-              linear-gradient(
-                180deg,
-                rgba(9, 24, 38, 0.99),
-                rgba(7, 19, 31, 0.96)
-              );
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
-            backdrop-filter: blur(18px) saturate(140%);
-            box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
+            padding: calc(20px + env(safe-area-inset-top, 0px)) 28px 16px;
+            border-radius: 0 0 28px 28px;
+            background: linear-gradient(160deg, #0c2a40 0%, #081a2b 55%, #0b1428 100%);
+            box-shadow:
+              inset 0 -1px 0 rgba(85, 217, 255, 0.28),
+              0 10px 30px rgba(0, 0, 0, 0.35);
           }
 
+          /* cahaya aurora yang bergerak pelan */
           .hd-glow {
             position: absolute;
-            top: -90px;
-            left: 6%;
-            width: 340px;
-            height: 160px;
-            background: rgba(0, 194, 255, 0.14);
-            filter: blur(60px);
+            top: -110px;
+            left: -40px;
+            width: 320px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 194, 255, 0.28), transparent 68%);
+            animation: hdAurora 9s ease-in-out infinite alternate;
             pointer-events: none;
+          }
+
+          @keyframes hdAurora {
+            from { transform: translateX(0) scale(1); }
+            to { transform: translateX(160px) scale(1.2); }
           }
 
           .hd-line {
             position: absolute;
-            left: 0;
+            left: 28px;
+            right: 28px;
             bottom: 0;
-            width: 100%;
-            height: 1px;
+            height: 2px;
             overflow: hidden;
-            background: linear-gradient(
-              90deg,
-              rgba(0, 194, 255, 0.7),
-              rgba(0, 194, 255, 0.18) 45%,
-              transparent 85%
-            );
             pointer-events: none;
           }
 
@@ -176,14 +167,10 @@ function Header({
             position: absolute;
             top: 0;
             left: 0;
-            width: 20%;
+            width: 22%;
             height: 100%;
-            background: linear-gradient(
-              90deg,
-              transparent,
-              rgba(150, 230, 255, 0.95),
-              transparent
-            );
+            border-radius: 2px;
+            background: linear-gradient(90deg, transparent, #8ee8ff, transparent);
             animation: hdLineSweep 4.2s cubic-bezier(0.45, 0, 0.25, 1) 0.6s infinite;
           }
 
@@ -218,71 +205,80 @@ function Header({
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border-radius: 14px;
+            border: none;
+            border-radius: 50%;
             cursor: pointer;
-            color: #cdeefb;
-            background: linear-gradient(
-              180deg,
-              rgba(0, 194, 255, 0.16),
-              rgba(0, 194, 255, 0.05)
-            );
-            border: 1px solid rgba(0, 194, 255, 0.3);
-            box-shadow:
-              inset 0 1px 0 rgba(255, 255, 255, 0.08),
-              0 0 16px rgba(0, 194, 255, 0.12);
+            color: #e4f8ff;
+            background: radial-gradient(circle at 30% 25%, rgba(122, 230, 255, 0.28), rgba(0, 194, 255, 0.07) 70%);
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16);
             -webkit-tap-highlight-color: transparent;
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
           }
 
-          .hd-menu:hover {
-            border-color: rgba(0, 194, 255, 0.55);
-            box-shadow:
-              inset 0 1px 0 rgba(255, 255, 255, 0.1),
-              0 0 22px rgba(0, 194, 255, 0.25);
-          }
+          .hd-menu:hover { background: rgba(0, 194, 255, 0.2); }
 
-          .hd-menu:active { transform: scale(0.92); }
+          .hd-menu:active { transform: scale(0.86); }
 
           .hd-menu:focus-visible {
             outline: 2px solid #55d9ff;
             outline-offset: 2px;
           }
 
-          /* ikon 2 garis (panjang + pendek) -> X saat terbuka */
+          /* ikon 3 garis membulat -> X saat terbuka */
           .hd-menu-icon {
             position: relative;
             display: block;
             width: 20px;
-            height: 12px;
+            height: 15px;
           }
 
           .hd-menu-icon i {
             position: absolute;
-            right: 0;
-            height: 2px;
-            border-radius: 2px;
+            left: 0;
+            height: 2.5px;
+            border-radius: 3px;
             background: currentColor;
-            transition:
-              transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-              width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-              top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
           }
 
-          .hd-menu-icon i:nth-child(1) { top: 0; width: 20px; }
-          .hd-menu-icon i:nth-child(2) { top: 10px; width: 12px; }
+          .hd-menu-icon i:nth-child(1) { top: 0; width: 13px; }
+          .hd-menu-icon i:nth-child(2) { top: 6px; width: 20px; }
+          .hd-menu-icon i:nth-child(3) { top: 12px; left: 7px; width: 13px; background: #38d2ff; }
 
-          .hd-menu:hover .hd-menu-icon i:nth-child(2) { width: 20px; }
+          .hd-menu.is-open .hd-menu-icon i:nth-child(1) { top: 6px; width: 20px; transform: rotate(45deg); }
+          .hd-menu.is-open .hd-menu-icon i:nth-child(2) { width: 0; opacity: 0; }
+          .hd-menu.is-open .hd-menu-icon i:nth-child(3) { top: 6px; left: 0; width: 20px; transform: rotate(-45deg); }
 
-          .hd-menu.is-open .hd-menu-icon i:nth-child(1) {
-            top: 5px;
-            width: 20px;
-            transform: rotate(45deg);
+          /* ---------- MASKOT ---------- */
+          .hd-logo { position: relative; }
+
+          .hd-bot {
+            position: absolute;
+            left: calc(100% - 7px);
+            bottom: -1px;
+            width: 46px;
+            height: 52px;
+            overflow: visible;
+            pointer-events: none;
           }
-          .hd-menu.is-open .hd-menu-icon i:nth-child(2) {
-            top: 5px;
-            width: 20px;
-            transform: rotate(-45deg);
+
+          .hd-bot-body { animation: hdBob 2.8s ease-in-out infinite; }
+          .hd-bot-head { transform-origin: 25px 25px; animation: hdTilt 7s ease-in-out infinite; }
+          .hd-bot-eyes { transform-origin: 25px 15px; animation: hdBlink 4s infinite; }
+          .hd-bot-wave { transform-origin: 34px 33px; animation: hdWave 6s ease-in-out infinite; }
+          .hd-bot-smile { animation: hdSmile 7s step-end infinite; }
+          .hd-bot-grin { opacity: 0; animation: hdGrin 7s step-end infinite; }
+
+          @keyframes hdBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+          @keyframes hdTilt { 0%, 55%, 100% { transform: rotate(0); } 65%, 85% { transform: rotate(-9deg); } }
+          @keyframes hdBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+          @keyframes hdWave {
+            0%, 60%, 100% { transform: rotate(0); }
+            66%, 78% { transform: rotate(-35deg); }
+            72%, 84% { transform: rotate(8deg); }
           }
+          @keyframes hdSmile { 0% { opacity: 1; } 60% { opacity: 0; } 88% { opacity: 1; } }
+          @keyframes hdGrin { 0% { opacity: 0; } 60% { opacity: 1; } 88% { opacity: 0; } }
 
           .hd-title {
             margin: 0;
@@ -375,6 +371,28 @@ function Header({
             outline: 2px solid #ffc861;
             outline-offset: 2px;
           }
+
+          .hd-donate svg { animation: hdBeat 3.2s ease-in-out infinite; }
+
+          @keyframes hdBeat {
+            0%, 70%, 100% { transform: scale(1); }
+            76%, 88% { transform: scale(1.22); }
+            82% { transform: scale(1); }
+          }
+
+          .hd-avatar::before {
+            content: "";
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            background: conic-gradient(#00c2ff, #8b7bff, rgba(0, 194, 255, 0.08), #00c2ff);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+            animation: hdSpin 5s linear infinite;
+            pointer-events: none;
+          }
+
+          @keyframes hdSpin { to { transform: rotate(360deg); } }
 
           .hd-status {
             flex-shrink: 0;
@@ -517,9 +535,9 @@ function Header({
           /* ---------- HP ---------- */
           @media (max-width: 767px) {
             .hd-root {
-              min-height: 70px;
+              min-height: 78px;
               gap: 12px;
-              padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px 16px;
+              padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 12px;
             }
 
             .hd-left { gap: 14px; }
@@ -527,7 +545,6 @@ function Header({
             .hd-menu {
               width: 42px;
               height: 42px;
-              border-radius: 13px;
             }
 
             .hd-title { font-size: 25px; }
@@ -561,7 +578,6 @@ function Header({
             .hd-avatar {
               width: 40px;
               height: 40px;
-              border: 2px solid rgba(0, 194, 255, 0.35);
               box-sizing: border-box;
             }
 
@@ -586,6 +602,10 @@ function Header({
             .hd-status-dot { animation: none; }
             .hd-line::after { animation: none; opacity: 0; }
             .hd-menu-icon i { transition: none; }
+            .hd-glow,
+            .hd-bot *,
+            .hd-donate svg,
+            .hd-avatar::before { animation: none; }
           }
         `}
       </style>
@@ -604,15 +624,49 @@ function Header({
             <span className="hd-menu-icon" aria-hidden="true">
               <i />
               <i />
+              <i />
             </span>
           </button>
 
           <div className="hd-brand">
-            <h2 className="hd-title">
-              <span className="hd-ai">AI</span>
-              <span className="hd-dot" />
-              <span className="hd-ind">Ind</span>
-            </h2>
+            <div className="hd-logo">
+              <h2 className="hd-title">
+                <span className="hd-ai">AI</span>
+                <span className="hd-dot" />
+                <span className="hd-ind">Ind</span>
+              </h2>
+
+              <svg className="hd-bot" viewBox="0 0 46 52" aria-hidden="true">
+                <g className="hd-bot-body">
+                  {/* kaki */}
+                  <path d="M21 43v6M30 43v6" stroke="#7ae6ff" strokeWidth="4" strokeLinecap="round" />
+                  {/* tangan melambai */}
+                  <g className="hd-bot-wave">
+                    <path d="M34 33q7-1 8-9" fill="none" stroke="#7ae6ff" strokeWidth="3.5" strokeLinecap="round" />
+                    <circle cx="42" cy="23" r="3" fill="#e9fbff" />
+                  </g>
+                  {/* badan */}
+                  <rect x="16" y="28" width="19" height="17" rx="8" fill="#12a9e0" />
+                  <circle cx="25.5" cy="37" r="2.8" fill="#e9fbff" />
+                  {/* tangan memegang tulisan */}
+                  <path d="M18 34Q10 39 6 32" fill="none" stroke="#7ae6ff" strokeWidth="3.5" strokeLinecap="round" />
+                  <circle cx="5.5" cy="31" r="3.4" fill="#e9fbff" />
+                  {/* kepala */}
+                  <g className="hd-bot-head">
+                    <path d="M25 7V3" stroke="#7ae6ff" strokeWidth="1.8" />
+                    <circle cx="25" cy="3" r="2.4" fill="#ffc861" />
+                    <rect x="11" y="6" width="28" height="22" rx="11" fill="#e9fbff" />
+                    <rect x="14.5" y="9.5" width="21" height="15" rx="7.5" fill="#06223a" />
+                    <g className="hd-bot-eyes" fill="#4fe0ff">
+                      <circle cx="20.5" cy="15" r="2.2" />
+                      <circle cx="29.5" cy="15" r="2.2" />
+                    </g>
+                    <path className="hd-bot-smile" d="M22 19.5q3 2.6 6 0" fill="none" stroke="#4fe0ff" strokeWidth="1.6" strokeLinecap="round" />
+                    <path className="hd-bot-grin" d="M21 19h8q-1 4.5-4 4.5T21 19z" fill="#4fe0ff" />
+                  </g>
+                </g>
+              </svg>
+            </div>
 
             <p className="hd-sub">Asisten AI buatan Indonesia</p>
           </div>
