@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Form } from "react-bootstrap";
-import { FaArrowUp } from "react-icons/fa";
 import { FiPlus, FiMic, FiImage, FiCamera, FiVideo, FiFileText } from "react-icons/fi";
 
 // Tinggi maksimal textarea sebelum mulai scroll di dalamnya
@@ -381,25 +380,14 @@ function ChatInput({
             position: relative;
             display: flex;
             align-items: flex-end;
-            gap: 4px;
+            gap: 6px;
             width: 100%;
-            padding: 6px;
-            border-radius: 28px;
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            background: linear-gradient(
-              180deg,
-              rgba(19, 42, 58, 0.94) 0%,
-              rgba(12, 30, 44, 0.94) 100%
-            );
-            -webkit-backdrop-filter: blur(14px);
-            backdrop-filter: blur(14px);
-            box-shadow:
-              0 10px 30px rgba(0, 0, 0, 0.28),
-              inset 0 1px 0 rgba(255, 255, 255, 0.04);
-            transition:
-              border-color 0.2s ease,
-              box-shadow 0.25s ease,
-              background 0.2s ease;
+            padding: 8px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: #122433;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+            transition: border-color 0.2s ease, background 0.2s ease;
           }
 
           .ci-box:hover {
@@ -407,23 +395,17 @@ function ChatInput({
           }
 
           .ci-box:focus-within {
-            border-color: rgba(0, 194, 255, 0.5);
-            box-shadow:
-              0 0 0 4px rgba(0, 194, 255, 0.1),
-              0 12px 36px rgba(0, 0, 0, 0.34),
-              inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.22);
+            background: #142839;
           }
 
           .ci-box.is-listening {
-            border-color: rgba(0, 194, 255, 0.6);
+            border-color: rgba(0, 194, 255, 0.55);
           }
 
           .ci-box.is-dragging {
             border-color: #00c2ff;
             border-style: dashed;
-            box-shadow:
-              0 0 0 4px rgba(0, 194, 255, 0.14),
-              0 12px 36px rgba(0, 0, 0, 0.34);
           }
 
           /* ---------- Tombol + (upload gambar) ---------- */
@@ -714,20 +696,25 @@ function ChatInput({
             justify-content: center;
             width: 40px;
             height: 40px;
+            margin: 0 6px 0 4px;
             padding: 0;
             border: none;
             border-radius: 50%;
             background: transparent;
-            color: #9fb4c4;
+            color: #b7c8d5;
             cursor: pointer;
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
-            transition: background 0.2s ease, color 0.2s ease;
+            transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
           }
 
           .ci-mic-btn:hover {
-            background: rgba(0, 194, 255, 0.1);
-            color: #7fdcff;
+            background: rgba(255, 255, 255, 0.07);
+            color: #ffffff;
+          }
+
+          .ci-mic-btn:active:not(:disabled) {
+            transform: scale(0.92);
           }
 
           .ci-mic-btn.listening {
@@ -747,46 +734,37 @@ function ChatInput({
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
+            margin-bottom: -1px;
             padding: 0;
             border: 0;
             border-radius: 50%;
-            background: linear-gradient(135deg, #00c2ff, #008fe8);
-            color: #06131c;
+            background: #eef6fb;
+            color: #0b1b28;
             cursor: pointer;
-            box-shadow: 0 6px 16px rgba(0, 194, 255, 0.3);
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
-            transition:
-              transform 0.15s ease,
-              box-shadow 0.2s ease,
-              background 0.2s ease,
-              color 0.2s ease,
-              opacity 0.2s ease;
+            transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
           }
 
           .ci-send-btn:hover:not(:disabled) {
-            transform: translateY(-1px) scale(1.05);
-            box-shadow: 0 8px 22px rgba(0, 194, 255, 0.45);
+            background: #ffffff;
           }
 
           .ci-send-btn:active:not(:disabled) {
-            transform: scale(0.94);
+            transform: scale(0.92);
           }
 
           .ci-send-btn:disabled {
-            background: rgba(0, 194, 255, 0.14);
-            color: rgba(127, 220, 255, 0.6);
-            box-shadow: none;
+            background: rgba(255, 255, 255, 0.08);
+            color: #6f8596;
             cursor: not-allowed;
           }
 
           .ci-send-btn.is-loading:disabled {
-            background: linear-gradient(135deg, #00c2ff, #008fe8);
-            color: #06131c;
-            box-shadow: 0 6px 16px rgba(0, 194, 255, 0.3);
-            opacity: 0.8;
+            background: #eef6fb;
+            color: #0b1b28;
             cursor: progress;
           }
 
@@ -860,9 +838,9 @@ function ChatInput({
           /* ---------- HP ---------- */
           @media (max-width: 767px) {
             .ci-box {
-              padding: 5px;
-              gap: 2px;
-              border-radius: 26px;
+              padding: 7px;
+              gap: 4px;
+              border-radius: 28px;
             }
 
             .ci-root .ci-textarea.form-control,
@@ -891,9 +869,9 @@ function ChatInput({
 
           @media (max-width: 380px) {
             .ci-box {
-              padding: 4px;
-              gap: 0;
-              border-radius: 24px;
+              padding: 6px;
+              gap: 2px;
+              border-radius: 26px;
             }
           }
 
@@ -1135,7 +1113,19 @@ function ChatInput({
               {loading ? (
                 <span className="ci-spinner" />
               ) : (
-                <FaArrowUp size={16} />
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </svg>
               )}
             </button>
 
