@@ -60,31 +60,11 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Klik notifikasi: kembali ke AI.Ind, atau buka baru kalau gagal
+// Klik notifikasi: langsung buka AI.Ind
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
   event.waitUntil(
-    (async () => {
-      const tabs = await self.clients.matchAll({
-        type: "window",
-        includeUncontrolled: true,
-      });
-
-      const tab = tabs.find(
-        (item) => new URL(item.url).origin === self.location.origin
-      );
-
-      if (tab) {
-        try {
-          await tab.focus();
-          return;
-        } catch (error) {
-          console.error("Gagal fokus ke AI.Ind:", error);
-        }
-      }
-
-      await self.clients.openWindow("/");
-    })()
+    self.clients.openWindow(self.location.origin + "/")
   );
 });
