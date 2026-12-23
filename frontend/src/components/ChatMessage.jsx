@@ -912,96 +912,57 @@ const tebakEkspresi = (teks) => {
   return "biasa";
 };
 
-// Bentuk mulut: diam, lalu urutan bentuk saat bicara.
-// Semua bentuk memakai susunan titik yang sama supaya berubahnya lentur.
-const mulut = (l, atas, bawah, y = 33) =>
-  `M${24 - l} ${y} Q24 ${y + atas} ${24 + l} ${y} Q24 ${y + bawah} ${24 - l} ${y} Z`;
-
-const MULUT = {
-  biasa: [mulut(5, 1, 2), mulut(5, 0, 6), mulut(3.5, -2, 5), mulut(6, 1, 3)],
-  senang: [mulut(6, 2, 5), mulut(7, 1, 9), mulut(5, 0, 6), mulut(7, 2, 6)],
-  sedih: [mulut(4.5, -4, -3, 35), mulut(4, -5, 0, 35), mulut(3, -3, 1, 35), mulut(5, -4, -1, 35)],
-  kaget: [mulut(2.5, -4, 4), mulut(3.5, -5, 6), mulut(2, -3, 3), mulut(3, -5, 5)],
-  tanya: [mulut(3.5, 0, 1.5), mulut(3, -2, 4), mulut(4.5, 0, 3), mulut(2.5, -3, 3)],
-  nyanyi: [mulut(4, -1, 4), mulut(3, -6, 7), mulut(6, 0, 7), mulut(3.5, -4, 5)],
-};
+// Wajah sama persis dengan robot di Header: mata berbinar, pipi merona,
+// selalu senyum. Saat bicara mulutnya buka-tutup.
+const MULUT_DIAM = "M17 17.8 Q20 20.6 23 17.8 Q20 21.4 17 17.8 Z";
+const MULUT_BUKA = "M16.8 17.6 Q20 17.6 23.2 17.6 Q20 25 16.8 17.6 Z";
 
 function RobotSuara({ bicara, ekspresi }) {
-  const [diam, ...gerak] = MULUT[ekspresi] || MULUT.biasa;
-  const tertawa = ekspresi === "senang" || ekspresi === "nyanyi";
-
   return (
     <div
       className={`cm-robot ${ekspresi} ${bicara ? "bicara" : ""}`}
       role="img"
-      aria-label={`Robot AI.Ind, ekspresi ${ekspresi}`}
+      aria-label="Robot AI.Ind"
     >
-      <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-        <defs>
-          <linearGradient id="cmRobotWarna" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7eeaff" />
-            <stop offset="1" stopColor="#0a8fe0" />
-          </linearGradient>
-        </defs>
+      <svg viewBox="0 0 40 44" width="46" height="50" aria-hidden="true">
+        {/* kaki */}
+        <path d="M16 33v7h-3M24 33v7h3" fill="none" stroke="#38d2ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        {/* badan */}
+        <path d="M12 35q0-11 8-11t8 11z" fill="#14a6de" />
+        <path d="M16.5 30h7" stroke="#8ee8ff" strokeWidth="1.5" strokeLinecap="round" />
+        {/* tangan */}
+        <path d="M13 28q-6 1-7 7M27 28q6 1 7 7" fill="none" stroke="#8ee8ff" strokeWidth="3" strokeLinecap="round" />
 
+        {/* kepala */}
         <g className="rb-kepala">
-          <path d="M24 10V6" stroke="#2bd6ff" strokeWidth="2" strokeLinecap="round" />
-          <circle className="rb-lampu" cx="24" cy="5" r="2.5" fill="#7ff0ff" />
-          <rect x="1.5" y="20" width="4" height="11" rx="2" fill="#12b4ee" />
-          <rect x="42.5" y="20" width="4" height="11" rx="2" fill="#12b4ee" />
+          <path d="M20 5V2" stroke="#38d2ff" strokeWidth="1.8" />
+          <circle className="rb-lampu" cx="20" cy="1.5" r="2" fill="#8ee8ff" />
+          <rect x="4" y="10" width="4" height="9" rx="2" fill="#19b6f0" />
+          <rect x="32" y="10" width="4" height="9" rx="2" fill="#19b6f0" />
+          <rect x="7" y="5" width="26" height="20" rx="8" fill="#22c1f5" />
+          <rect x="10" y="8" width="20" height="14" rx="5" fill="#63dcff" />
 
-          {/* kepala dan layar wajah */}
-          <rect x="5" y="10" width="38" height="35" rx="14" fill="url(#cmRobotWarna)" />
-          <rect x="9" y="15" width="30" height="26" rx="10" fill="#06172a" />
-
-          {/* mata */}
-          {tertawa ? (
-            <path
-              d="M14.5 25 Q17.5 20 20.5 25 M27.5 25 Q30.5 20 33.5 25"
-              fill="none"
-              stroke="#5ce6ff"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-          ) : (
-            <g fill="#5ce6ff">
-              <ellipse className="rb-mata" cx="17.5" cy="23.5" rx="2.4" ry={ekspresi === "kaget" ? 4 : 3} />
-              <ellipse className="rb-mata" cx="30.5" cy="23.5" rx="2.4" ry={ekspresi === "kaget" ? 4 : ekspresi === "tanya" ? 2 : 3} />
-            </g>
-          )}
-
-          {/* alis */}
-          <g stroke="#5ce6ff" strokeWidth="1.4" strokeLinecap="round" fill="none">
-            {ekspresi === "sedih" && <path d="M14 20 L20 17.5 M28 17.5 L34 20" />}
-            {ekspresi === "kaget" && <path d="M14.5 18 Q17.5 16 20.5 18 M27.5 18 Q30.5 16 33.5 18" />}
-            {ekspresi === "tanya" && <path d="M14.5 18.5 H20 M27.5 19 L33.5 16.5" />}
+          <g className="rb-mata">
+            <circle cx="15.3" cy="13.6" r="3" fill="#06223a" />
+            <circle cx="24.7" cy="13.6" r="3" fill="#06223a" />
+            <circle cx="16.3" cy="12.5" r="1.1" fill="#fff" />
+            <circle cx="25.7" cy="12.5" r="1.1" fill="#fff" />
+            <circle cx="14.5" cy="14.8" r="0.5" fill="#fff" />
+            <circle cx="23.9" cy="14.8" r="0.5" fill="#fff" />
           </g>
 
-          {/* pipi merona saat senang */}
-          {tertawa && (
-            <g fill="#ff8fc7" opacity="0.6">
-              <circle cx="13" cy="31" r="2" />
-              <circle cx="35" cy="31" r="2" />
-            </g>
-          )}
+          {/* pipi merona */}
+          <ellipse cx="12.3" cy="18" rx="2" ry="1.2" fill="#ff7fae" opacity="0.85" />
+          <ellipse cx="27.7" cy="18" rx="2" ry="1.2" fill="#ff7fae" opacity="0.85" />
 
-          {/* mulut lentur */}
-          <path
-            d={diam}
-            fill="#0e5f8c"
-            stroke="#5ce6ff"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          >
+          {/* mulut */}
+          <path d={MULUT_DIAM} fill="#06223a" stroke="#06223a" strokeWidth="0.8" strokeLinejoin="round">
             {bicara && (
               <animate
                 attributeName="d"
-                dur={ekspresi === "sedih" ? "1.8s" : "1.2s"}
+                dur="0.6s"
                 repeatCount="indefinite"
-                calcMode="spline"
-                keyTimes="0;0.25;0.5;0.75;1"
-                keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"
-                values={[diam, ...gerak, diam].join(";")}
+                values={`${MULUT_DIAM};${MULUT_BUKA};${MULUT_DIAM}`}
               />
             )}
           </path>
