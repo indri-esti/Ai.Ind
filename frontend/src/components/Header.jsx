@@ -51,16 +51,6 @@ function pickName(u) {
   );
 }
 
-// Huruf yang dipegang robot (x = posisi di tulisan, y = tinggi huruf)
-const BOT_STOPS = [
-  { x: 90, y: 0 }, // d
-  { x: 72, y: 5 }, // n
-  { x: 56, y: 0 }, // I (Ind)
-  { x: 33, y: 0 }, // I (AI)
-  { x: 13, y: 0 }, // A
-  { x: 56, y: 0 }, // I (Ind)
-];
-
 function Header({
   user = null,
   menuOpen = false,
@@ -69,23 +59,6 @@ function Header({
 }) {
   const [stored, setStored] = useState(readStoredUser);
   const [imgErr, setImgErr] = useState(false);
-
-  const [botStep, setBotStep] = useState(0);
-  const [botWalking, setBotWalking] = useState(false);
-
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    let stopTimer;
-    const timer = setInterval(() => {
-      setBotWalking(true);
-      setBotStep((n) => (n + 1) % BOT_STOPS.length);
-      stopTimer = setTimeout(() => setBotWalking(false), 1200);
-    }, 3800);
-    return () => {
-      clearInterval(timer);
-      clearTimeout(stopTimer);
-    };
-  }, []);
 
   useEffect(() => {
     const load = () => setStored(readStoredUser());
@@ -128,17 +101,6 @@ function Header({
             to { opacity: 1; transform: translateX(0); }
           }
 
-          @keyframes hdStatusPulse {
-            0% { box-shadow: 0 0 8px rgba(46, 230, 255, 0.9), 0 0 0 0 rgba(46, 230, 255, 0.6); }
-            70% { box-shadow: 0 0 8px rgba(46, 230, 255, 0.9), 0 0 0 7px rgba(46, 230, 255, 0); }
-            100% { box-shadow: 0 0 8px rgba(46, 230, 255, 0.9), 0 0 0 0 rgba(46, 230, 255, 0); }
-          }
-
-          @keyframes hdLineSweep {
-            0% { transform: translateX(-120%); }
-            70%, 100% { transform: translateX(520%); }
-          }
-
           .hd-root {
             position: relative;
             z-index: 10;
@@ -154,51 +116,9 @@ function Header({
             justify-content: space-between;
             gap: 14px;
             padding: calc(20px + env(safe-area-inset-top, 0px)) 28px 16px;
-            border-radius: 0 0 28px 28px;
+            border-radius: 0 0 16px 16px;
             background: linear-gradient(160deg, #0c2a40 0%, #081a2b 55%, #0b1428 100%);
-            box-shadow:
-              inset 0 -1px 0 rgba(85, 217, 255, 0.28),
-              0 10px 30px rgba(0, 0, 0, 0.35);
-          }
-
-          /* cahaya aurora yang bergerak pelan */
-          .hd-glow {
-            position: absolute;
-            top: -110px;
-            left: -40px;
-            width: 320px;
-            height: 220px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(0, 194, 255, 0.28), transparent 68%);
-            animation: hdAurora 9s ease-in-out infinite alternate;
-            pointer-events: none;
-          }
-
-          @keyframes hdAurora {
-            from { transform: translateX(0) scale(1); }
-            to { transform: translateX(160px) scale(1.2); }
-          }
-
-          .hd-line {
-            position: absolute;
-            left: 28px;
-            right: 28px;
-            bottom: 0;
-            height: 2px;
-            overflow: hidden;
-            pointer-events: none;
-          }
-
-          .hd-line::after {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 22%;
-            height: 100%;
-            border-radius: 2px;
-            background: linear-gradient(90deg, transparent, #8ee8ff, transparent);
-            animation: hdLineSweep 4.2s cubic-bezier(0.45, 0, 0.25, 1) 0.6s infinite;
+            border-bottom: 1px solid rgba(85, 217, 255, 0.16);
           }
 
           /* ---------- KIRI: tombol menu + judul ---------- */
@@ -236,10 +156,9 @@ function Header({
             border-radius: 50%;
             cursor: pointer;
             color: #e4f8ff;
-            background: radial-gradient(circle at 30% 25%, rgba(122, 230, 255, 0.28), rgba(0, 194, 255, 0.07) 70%);
-            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16);
+            background: rgba(0, 194, 255, 0.08);
             -webkit-tap-highlight-color: transparent;
-            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+            transition: transform 0.25s ease, background 0.2s ease;
           }
 
           .hd-menu:hover { background: rgba(0, 194, 255, 0.2); }
@@ -265,7 +184,7 @@ function Header({
             height: 2.5px;
             border-radius: 3px;
             background: currentColor;
-            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: all 0.35s ease;
           }
 
           .hd-menu-icon i:nth-child(1) { top: 0; width: 13px; }
@@ -277,18 +196,14 @@ function Header({
           .hd-menu.is-open .hd-menu-icon i:nth-child(3) { top: 6px; left: 0; width: 20px; transform: rotate(-45deg); }
 
           /* ---------- MASKOT ---------- */
-          .hd-logo { position: relative; margin-top: 30px; }
+          .hd-logo { display: flex; align-items: center; gap: 10px; }
 
           .hd-bot {
-            position: absolute;
-            z-index: 3;
-            top: -35px;
-            width: 40px;
-            height: 44px;
-            margin-left: -20px;
+            flex-shrink: 0;
+            width: 30px;
+            height: 33px;
             overflow: visible;
             pointer-events: none;
-            transition: left 1.2s linear, top 1.2s ease;
           }
 
           .hd-bot-body { animation: hdBob 2.4s ease-in-out infinite; }
@@ -296,19 +211,6 @@ function Header({
           .hd-bot-eyes { transform-origin: 20px 14px; animation: hdBlink 4s infinite; }
           .hd-bot-smile { opacity: 0; animation: hdGrin 6s step-end infinite; }
           .hd-bot-flat { animation: hdSmile 6s step-end infinite; }
-
-          /* kaki & tangan saat jalan */
-          .hd-bot-leg { transform-box: fill-box; transform-origin: 50% 0; }
-          .hd-bot.is-walking .hd-bot-leg { animation: hdStep 0.4s ease-in-out infinite alternate; }
-          .hd-bot.is-walking .hd-bot-leg.kanan { animation-delay: -0.4s; }
-          .hd-bot.is-walking .hd-bot-body { animation: hdBob 0.4s ease-in-out infinite; }
-
-          .hd-bot-hold, .hd-bot-free { transition: opacity 0.2s ease; }
-          .hd-bot-free, .hd-bot.is-walking .hd-bot-hold { opacity: 0; }
-          .hd-bot-hold, .hd-bot.is-walking .hd-bot-free { opacity: 1; }
-          .hd-bot.is-walking .hd-bot-hold { opacity: 0; }
-
-          @keyframes hdStep { from { transform: rotate(28deg); } to { transform: rotate(-28deg); } }
 
           @keyframes hdBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
           @keyframes hdTilt { 0%, 55%, 100% { transform: rotate(0); } 65%, 85% { transform: rotate(-9deg); } }
@@ -330,7 +232,6 @@ function Header({
           .hd-ai {
             font-weight: 800;
             color: #f1f7fb;
-            text-shadow: 0 0 18px rgba(0, 194, 255, 0.22);
           }
 
           .hd-dot {
@@ -339,19 +240,12 @@ function Header({
             margin: 0 3px 5px;
             border-radius: 50%;
             background: #00c2ff;
-            box-shadow:
-              0 0 9px rgba(0, 194, 255, 0.9),
-              0 0 20px rgba(0, 194, 255, 0.4);
             flex-shrink: 0;
           }
 
           .hd-ind {
             font-weight: 300;
             color: #00c2ff;
-            background: linear-gradient(90deg, #00c2ff, #55d9ff);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
           }
 
           .hd-sub {
@@ -408,28 +302,6 @@ function Header({
             outline-offset: 2px;
           }
 
-          .hd-donate svg { animation: hdBeat 3.2s ease-in-out infinite; }
-
-          @keyframes hdBeat {
-            0%, 70%, 100% { transform: scale(1); }
-            76%, 88% { transform: scale(1.22); }
-            82% { transform: scale(1); }
-          }
-
-          .hd-avatar::before {
-            content: "";
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            background: conic-gradient(#00c2ff, #8b7bff, rgba(0, 194, 255, 0.08), #00c2ff);
-            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
-            mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
-            animation: hdSpin 5s linear infinite;
-            pointer-events: none;
-          }
-
-          @keyframes hdSpin { to { transform: rotate(360deg); } }
-
           .hd-status {
             flex-shrink: 0;
             display: inline-flex;
@@ -441,17 +313,8 @@ function Header({
             font-size: 12.5px;
             font-weight: 500;
             color: #cdeefb;
-            background: linear-gradient(
-              180deg,
-              rgba(0, 194, 255, 0.13),
-              rgba(0, 194, 255, 0.05)
-            );
-            border: 1px solid rgba(0, 194, 255, 0.28);
-            box-shadow:
-              inset 0 1px 0 rgba(255, 255, 255, 0.07),
-              0 0 16px rgba(0, 194, 255, 0.1);
-            -webkit-backdrop-filter: blur(8px);
-            backdrop-filter: blur(8px);
+            background: rgba(0, 194, 255, 0.07);
+            border: 1px solid rgba(0, 194, 255, 0.18);
             user-select: none;
           }
 
@@ -460,8 +323,6 @@ function Header({
             height: 7px;
             border-radius: 50%;
             background: #2ee6ff;
-            box-shadow: 0 0 8px rgba(46, 230, 255, 0.9);
-            animation: hdStatusPulse 1.6s ease-out infinite;
           }
 
           .hd-profile {
@@ -479,9 +340,6 @@ function Header({
             color: #e6f3fa;
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(0, 194, 255, 0.22);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-            -webkit-backdrop-filter: blur(8px);
-            backdrop-filter: blur(8px);
             -webkit-tap-highlight-color: transparent;
             transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
           }
@@ -510,8 +368,7 @@ function Header({
             font-size: 14px;
             font-weight: 700;
             color: #04202e;
-            background: linear-gradient(135deg, #00c2ff, #7ae6ff);
-            box-shadow: 0 0 14px rgba(0, 194, 255, 0.35);
+            background: #00c2ff;
           }
 
           .hd-avatar-img {
@@ -635,20 +492,13 @@ function Header({
           @media (prefers-reduced-motion: reduce) {
             .hd-left,
             .hd-right,
-            .hd-status-dot { animation: none; }
-            .hd-line::after { animation: none; opacity: 0; }
             .hd-menu-icon i { transition: none; }
-            .hd-glow,
-            .hd-bot *,
-            .hd-donate svg,
-            .hd-avatar::before { animation: none; }
+            .hd-bot * { animation: none; }
           }
         `}
       </style>
 
       <header className="hd-root">
-        <div className="hd-glow" />
-
         <div className="hd-left">
           <button
             type="button"
@@ -672,22 +522,14 @@ function Header({
                 <span className="hd-ind">Ind</span>
               </h2>
 
-              <svg
-                className={`hd-bot${botWalking ? " is-walking" : ""}`}
-                style={{
-                  left: `${BOT_STOPS[botStep].x}%`,
-                  top: -35 + BOT_STOPS[botStep].y,
-                }}
-                viewBox="0 0 40 44"
-                aria-hidden="true"
-              >
+              <svg className="hd-bot" viewBox="0 0 40 44" aria-hidden="true">
                 {/* kaki */}
-                <path className="hd-bot-leg" d="M16 33v7h-3" fill="none" stroke="#38d2ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path className="hd-bot-leg kanan" d="M24 33v7h3" fill="none" stroke="#38d2ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M17 36v4M23 36v4" fill="none" stroke="#38d2ff" strokeWidth="3" strokeLinecap="round" />
                 <g className="hd-bot-body">
-                  {/* badan */}
-                  <path d="M12 35q0-11 8-11t8 11z" fill="#14a6de" />
-                  <path d="M16.5 30h7" stroke="#8ee8ff" strokeWidth="1.5" strokeLinecap="round" />
+                  {/* badan ramping */}
+                  <rect x="14" y="26" width="12" height="10" rx="4.5" fill="#14a6de" />
+                  {/* tangan pendek */}
+                  <path d="M13.5 28q-2.5 1.5-2.5 5M26.5 28q2.5 1.5 2.5 5" fill="none" stroke="#8ee8ff" strokeWidth="2.4" strokeLinecap="round" />
                   {/* kepala, sama seperti robot di halaman awal */}
                   <g className="hd-bot-head">
                     <path d="M20 5V2" stroke="#38d2ff" strokeWidth="1.8" />
@@ -710,17 +552,6 @@ function Header({
                     {/* mulut selalu senyum */}
                     <path className="hd-bot-flat" d="M17.3 17.8q2.7 3 5.4 0" fill="none" stroke="#06223a" strokeWidth="1.5" strokeLinecap="round" />
                     <path className="hd-bot-smile" d="M16.8 17.6h6.4q-.6 3.8-3.2 3.8t-3.2-3.8z" fill="#06223a" />
-                  </g>
-                  {/* tangan santai saat jalan */}
-                  <g className="hd-bot-free" stroke="#8ee8ff" strokeWidth="3" strokeLinecap="round" fill="none">
-                    <path d="M13 28q-6 1-7 7" />
-                    <path d="M27 28q6 1 7 7" />
-                  </g>
-                  {/* tangan memegang huruf */}
-                  <g className="hd-bot-hold">
-                    <path d="M13 28Q4 32 11 42M27 28q9 4 2 14" fill="none" stroke="#8ee8ff" strokeWidth="3" strokeLinecap="round" />
-                    <circle cx="11.5" cy="42.5" r="3" fill="#e9fbff" />
-                    <circle cx="28.5" cy="42.5" r="3" fill="#e9fbff" />
                   </g>
                 </g>
               </svg>
@@ -805,7 +636,6 @@ function Header({
           </button>
         </div>
 
-        <div className="hd-line" />
       </header>
     </>
   );

@@ -925,11 +925,11 @@ const MULUT_BUKA = "M16.8 17.6 Q20 17.6 23.2 17.6 Q20 24 16.8 17.6 Z";
 
 // Posisi tangan [kiri, kanan]: garis lengan + titik telapak
 const TANGAN = {
-  biasa: [["M14 29q-5 2-5 7", 9, 36], ["M26 29q5 2 5 7", 31, 36]],
-  senang: [["M14 29q-8 0-9-8", 5, 21], ["M26 29q8 0 9-8", 35, 21]],
-  kaget: [["M14 29q-9 1-6-8", 8, 21], ["M26 29q9 1 6-8", 32, 21]],
-  tanya: [["M14 29q-5 2-5 7", 9, 36], ["M26 29q8 1-2-5", 24, 24]],
-  sedih: [["M14 29q-3 7 4 5", 18, 34], ["M26 29q3 7-4 5", 22, 34]],
+  biasa: [["M14 28q-2.5 1.5-2.5 5", 11, 33], ["M26 28q2.5 1.5 2.5 5", 29, 33]],
+  senang: [["M14 28q-4 0-5-4", 9, 24], ["M26 28q4 0 5-4", 31, 24]],
+  kaget: [["M14 29q-4 1-4.5-3", 9.5, 26], ["M26 29q4 1 4.5-3", 30.5, 26]],
+  tanya: [["M14 28q-2.5 1.5-2.5 5", 11, 33], ["M26 28q5 1 4-4", 30, 24]],
+  sedih: [["M14 29q-2 4 3 3.5", 17, 32.5], ["M26 29q2 4-3 3.5", 23, 32.5]],
 };
 
 function RobotSuara({ bicara, ekspresi }) {
@@ -954,12 +954,11 @@ function RobotSuara({ bicara, ekspresi }) {
       onClick={() => setSapa((n) => n + 1)}
       onKeyDown={(e) => e.key === "Enter" && setSapa((n) => n + 1)}
     >
-      <svg viewBox="0 0 40 44" width="52" height="57" aria-hidden="true">
+      <svg viewBox="0 0 40 44" width="34" height="37" aria-hidden="true">
         {/* kaki */}
-        <path d="M16 33v7h-3M24 33v7h3" fill="none" stroke="#38d2ff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M17 36v4M23 36v4" fill="none" stroke="#38d2ff" strokeWidth="3" strokeLinecap="round" />
         {/* badan */}
-        <path d="M12 35q0-11 8-11t8 11z" fill="#14a6de" />
-        <path d="M16.5 30h7" stroke="#8ee8ff" strokeWidth="1.5" strokeLinecap="round" />
+        <rect x="14" y="26" width="12" height="10" rx="4.5" fill="#14a6de" />
         {/* kepala */}
         <g className="rb-kepala">
           <path d="M20 5V2" stroke="#38d2ff" strokeWidth="1.8" />
@@ -1009,8 +1008,8 @@ function RobotSuara({ bicara, ekspresi }) {
         {/* tangan */}
         {TANGAN[wajah].map(([garis, x, y], i) => (
           <g key={`${wajah}-${i}`} className={`rb-tangan ${i ? "kanan" : "kiri"}`}>
-            <path d={garis} fill="none" stroke="#8ee8ff" strokeWidth="2.8" strokeLinecap="round" />
-            <circle cx={x} cy={y} r="2.6" fill="#e9fbff" />
+            <path d={garis} fill="none" stroke="#8ee8ff" strokeWidth="2.4" strokeLinecap="round" />
+            <circle cx={x} cy={y} r="1.8" fill="#e9fbff" />
           </g>
         ))}
       </svg>
@@ -2663,8 +2662,8 @@ function ChatMessage({ msg }) {
             flex-shrink: 0;
             display: grid;
             place-items: center;
-            width: 50px;
-            height: 50px;
+            width: 36px;
+            height: 40px;
             margin-top: 10px;
             animation: cmFadeUp 0.3s ease both;
           }
@@ -2675,7 +2674,7 @@ function ChatMessage({ msg }) {
           }
 
           .cm-robot.bicara svg {
-            filter: drop-shadow(0 0 7px rgba(0, 194, 255, 0.55));
+            filter: drop-shadow(0 0 3px rgba(0, 194, 255, 0.3));
           }
 
           .rb-mata, .rb-lampu {
@@ -2691,8 +2690,8 @@ function ChatMessage({ msg }) {
           .cm-robot { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           .cm-robot:focus-visible { outline: 2px solid #55d9ff; border-radius: 12px; }
 
-          .rb-tangan.kiri { transform-origin: 14px 29px; animation: rbAyunKiri 2.6s ease-in-out infinite; }
-          .rb-tangan.kanan { transform-origin: 26px 29px; animation: rbLambai 5s ease-in-out infinite; }
+          .rb-tangan.kiri { transform-origin: 14px 28px; animation: rbAyunKiri 2.6s ease-in-out infinite; }
+          .rb-tangan.kanan { transform-origin: 26px 28px; animation: rbLambai 5s ease-in-out infinite; }
           .cm-robot.sedih .rb-tangan { animation: rbPeluk 2.8s ease-in-out infinite; }
           .cm-robot.bicara .rb-tangan.kiri { animation: rbAyunKiri 0.9s ease-in-out infinite; }
           .cm-robot.bicara .rb-tangan.kanan { animation: rbAyunKanan 1.2s ease-in-out infinite; }
