@@ -45,6 +45,10 @@ jobs:
         working-directory: frontend
         run: npx cap sync android
 
+      - name: Hapus setelan aapt2 Termux
+        working-directory: frontend/android
+        run: sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+
       - name: Build APK
         working-directory: frontend/android
         run: ./gradlew assembleDebug
