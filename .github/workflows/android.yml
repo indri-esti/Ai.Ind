@@ -47,7 +47,7 @@ jobs:
 
       - name: Buat ikon
         working-directory: frontend
-        run: npx --yes @capacitor/assets@3.0.5 generate --android
+        run: npx --yes @capacitor/assets@3.0.5 generate --android --iconBackgroundColor '#0a1626' --iconBackgroundColorDark '#0a1626' --splashBackgroundColor '#0a1626' --splashBackgroundColorDark '#0a1626'
 
       - name: Hapus setelan aapt2 Termux
         working-directory: frontend/android
