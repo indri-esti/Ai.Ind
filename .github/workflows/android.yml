@@ -45,6 +45,10 @@ jobs:
         working-directory: frontend
         run: npx cap sync android
 
+      - name: Buat ikon
+        working-directory: frontend
+        run: npx --yes @capacitor/assets@3.0.5 generate --android
+
       - name: Hapus setelan aapt2 Termux
         working-directory: frontend/android
         run: sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
